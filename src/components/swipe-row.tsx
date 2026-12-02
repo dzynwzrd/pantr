@@ -43,7 +43,13 @@ export function SwipeRow({
   peek,
   peekDelay = 700,
   rounded,
+  raised,
+  dimmed,
 }: {
+  /** Step back, e.g. while another card is open. */
+  dimmed?: boolean;
+  /** Lift the card: a stronger shadow, e.g. while it's open. */
+  raised?: boolean;
   children: ReactNode;
   /** Clip the action panels to a rounded card shape. */
   rounded?: boolean;
@@ -107,7 +113,7 @@ export function SwipeRow({
     </GestureDetector>
   );
   // The shadow sits outside the clipped area so it isn't cut off.
-  return rounded ? <View style={styles.shadow}>{row}</View> : row;
+  return rounded ? <View style={[styles.shadow, raised && styles.raised, dimmed && { opacity: 0.45 }]}>{row}</View> : row;
 }
 
 /** The coloured action behind the card, on the edge the card slides away from. */
@@ -139,5 +145,6 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', top: 0, bottom: 0, width: '100%', justifyContent: 'center' },
   panelInner: { width: PANEL_WIDTH, alignItems: 'center', gap: 4 },
   shadow: { borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: Shadow },
+  raised: { boxShadow: '0 16px 40px rgba(23,24,27,0.16)', transform: [{ scale: 1.02 }], zIndex: 2 },
   label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.2, textAlign: 'center' },
 });

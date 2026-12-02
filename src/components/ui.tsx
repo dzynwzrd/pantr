@@ -38,8 +38,11 @@ export function Button({
   disabled,
   style,
   icon: Icon,
+  danger,
 }: {
   icon?: IconType;
+  /** Red text and icon, for destructive actions. */
+  danger?: boolean;
   title: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'ghost';
@@ -48,6 +51,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const primary = kind === 'primary';
+  const ink = primary ? Colors.onDark : danger ? Colors.danger : Colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,8 +69,8 @@ export function Button({
         <ActivityIndicator color={primary ? Colors.onDark : Colors.ink} />
       ) : (
         <View style={styles.btnInner}>
-          {Icon && <Icon size={20} strokeWidth={STROKE} color={primary ? Colors.onDark : Colors.ink} />}
-          <Text style={[styles.btnText, { color: primary ? Colors.onDark : Colors.ink }]}>{title}</Text>
+          {Icon && <Icon size={20} strokeWidth={STROKE} color={ink} />}
+          <Text style={[styles.btnText, { color: ink }]}>{title}</Text>
         </View>
       )}
     </Pressable>

@@ -263,7 +263,7 @@ export default function ScanScreen() {
               rounded
               peek={done && i === 0 ? 'scan' : undefined}
               peekDelay={500}
-              left={done ? { label: 'Delete', icon: Trash2, color: '#B4463A', onAction: () => remove(line) } : undefined}
+              left={done ? { label: 'Delete', icon: Trash2, color: Colors.danger, onAction: () => remove(line) } : undefined}
               right={done ? { label: 'Keep', icon: Check, color: Colors.accent, onAction: () => keep(line) } : undefined}>
               <ItemCard
                 item={line}

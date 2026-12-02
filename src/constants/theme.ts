@@ -12,6 +12,8 @@ export const Colors = {
   borderStrong: 'rgba(23,24,27,0.22)',
   fill: 'rgba(23,24,27,0.06)',
   accent: '#2F6B4F',
+  /** Destructive actions: delete, remove. */
+  danger: '#B4463A',
   accentSoft: 'rgba(47,107,79,0.08)',
   onDark: '#F3F2EE',
   warnBg: '#F7E6C4',

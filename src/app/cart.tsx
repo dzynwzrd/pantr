@@ -104,6 +104,8 @@ export default function CartScreen() {
     return (
       <SwipeRow
         rounded
+        raised={expanded}
+        dimmed={!!open && !expanded}
         peek={peekKey}
         peekDelay={peekKey === 'cart-add' ? 2600 : 700}
         left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.ink, onAction: () => skip(item) } : undefined}
@@ -120,7 +122,7 @@ export default function CartScreen() {
         <Pressable
           onPress={() => (mode === 'store' && inHaul ? toggleCheck(item.id) : setOpen(expanded ? null : item.id))}
           onLongPress={() => setOpen(expanded ? null : item.id)}
-          style={[styles.row, expanded && styles.rowOpen]}>
+          style={styles.row}>
           {mode === 'store' && inHaul && (
             <View style={[styles.check, done && styles.checkOn]}>{done && <T style={styles.tick}>✓</T>}</View>
           )}
@@ -160,7 +162,7 @@ export default function CartScreen() {
                   onChange={(c) => setCategory(item.id, c)}
                   activeColor={Colors.accent}
                 />
-                <Button icon={Trash2} title="Remove from pantry" kind="ghost" onPress={() => removeItem(item.id)} />
+                <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => removeItem(item.id)} />
               </View>
             )}
           </View>
@@ -302,7 +304,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: 20,
   },
-  rowOpen: { backgroundColor: '#F4F7F5' },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   check: {
     width: 24,
