@@ -57,12 +57,14 @@ export default function CartScreen() {
 
   function skip(item: PantryItem) {
     const prev = item.haul;
+    setOpen(null); // the card moves to Later, so close it
     setHaul(item.id, 'skipped');
     setToast({ text: `Skipped ${item.name} this haul`, undo: () => setHaul(item.id, prev) });
   }
 
   function add(item: PantryItem) {
     const prev = item.haul;
+    setOpen(null);
     setHaul(item.id, 'added');
     setToast({ text: `Added ${item.name} to this haul`, undo: () => setHaul(item.id, prev) });
   }
@@ -94,6 +96,8 @@ export default function CartScreen() {
     const done = mode === 'store' && checked.includes(item.id);
     const conflicts = activeConflicts(item.conflicts, preferences);
     const expanded = open === item.id;
+    // Dim the others only while the open card is actually on screen.
+    const anyOpen = !!open && pantry.some((p) => p.id === open);
     const status =
       item.haul === 'skipped'
         ? 'Skipped this haul'
@@ -105,7 +109,7 @@ export default function CartScreen() {
       <SwipeRow
         rounded
         raised={expanded}
-        dimmed={!!open && !expanded}
+        dimmed={anyOpen && !expanded}
         peek={peekKey}
         peekDelay={peekKey === 'cart-add' ? 2600 : 700}
         left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.ink, onAction: () => skip(item) } : undefined}
@@ -162,7 +166,10 @@ export default function CartScreen() {
                   onChange={(c) => setCategory(item.id, c)}
                   activeColor={Colors.accent}
                 />
-                <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => removeItem(item.id)} />
+                <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => {
+                    setOpen(null);
+                    removeItem(item.id);
+                  }} />
               </View>
             )}
           </View>
