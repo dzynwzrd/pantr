@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,24 +7,21 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Camera,
-  Carrot,
+  CalendarDays,
   CircleCheck,
-  Clock,
+  Hourglass,
   Image as ImageIcon,
-  LayoutGrid,
-  Package,
   Receipt,
   RefreshCw,
+  ShoppingBasket,
   Sparkles,
-  SprayCan,
 } from 'lucide-react-native';
-import type { ReactNode } from 'react';
 
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
-import { predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
+import { predict, RESTOCK_WINDOW_DAYS, type Prediction } from '@/lib/predict';
 import { useStore } from '@/lib/store';
-import { CATEGORY_LABEL, type Category } from '@/lib/types';
+import type { PantryItem } from '@/lib/types';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -33,11 +31,7 @@ const STEPS: { title: string; body: string; icon: IconType }[] = [
   { title: 'Restock on time', body: 'PanTree learns how fast you use things and stages your next haul.', icon: RefreshCw },
 ];
 
-const CATEGORY_ICONS: Record<Category, IconType> = {
-  perishable: Carrot,
-  pantry: Package,
-  household: SprayCan,
-};
+type Row = { item: PantryItem; p: Prediction };
 
 function SectionTitle({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
   return (
@@ -72,7 +66,128 @@ function dayLabel(date: Date, now: Date) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-/** The home screen: what's going on with your groceries, then the scan buttons. */
+const listNames = (rows: Row[]) => {
+  const names = rows.map(({ item }) => item.name);
+  if (names.length <= 2) return names.join(' and ');
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+};
+
+/** The next shopping trip: when, and what to pick up. Taps through to the cart. */
+function NextTrip({ low, firstOut, now }: { low: Row[]; firstOut?: Date; now: Date }) {
+  const due = low[0]?.p.runOut;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open cart"
+      onPress={() => router.navigate('/cart')}
+      style={({ pressed }) => [styles.trip, pressed && { opacity: 0.92 }]}>
+      <View style={styles.tripHead}>
+        <View style={styles.tripIcon}>
+          {low.length > 0 ? (
+            <ShoppingBasket size={20} strokeWidth={STROKE} color={Colors.onDark} />
+          ) : (
+            <CircleCheck size={20} strokeWidth={STROKE} color={Colors.onDark} />
+          )}
+        </View>
+        <T style={styles.tripEyebrow}>Next trip</T>
+      </View>
+
+      {low.length > 0 && due ? (
+        <>
+          <T style={styles.tripTitle}>
+            {dayLabel(due, now) === 'today' ? 'Shop today' : `Shop by ${dayLabel(due, now)}`}
+          </T>
+          <View style={styles.chips}>
+            {low.slice(0, 5).map(({ item }) => (
+              <View key={item.id} style={styles.chip}>
+                <T style={styles.chipText}>{item.name}</T>
+              </View>
+            ))}
+            {low.length > 5 && (
+              <View style={styles.chip}>
+                <T style={styles.chipText}>+{low.length - 5} more</T>
+              </View>
+            )}
+          </View>
+        </>
+      ) : (
+        <>
+          <T style={styles.tripTitle}>Nothing to buy yet</T>
+          <T style={styles.tripSub}>
+            {firstOut
+              ? `The next thing runs out ${dayLabel(firstOut, now)}.`
+              : `Nothing runs out in the next ${RESTOCK_WINDOW_DAYS} days.`}
+          </T>
+        </>
+      )}
+
+      <View style={styles.tripLink}>
+        <T style={styles.tripLinkText}>Open cart</T>
+        <ArrowRight size={16} strokeWidth={2} color={Colors.onDark} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Seven days from today. A dot for each thing that runs out that day; tap a day to see what. */
+function WeekStrip({ rows, now }: { rows: Row[]; now: Date }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(now.getTime() + i * DAY);
+    // Anything already gone counts as today.
+    const items = rows.filter(({ p }) => (i === 0 ? p.daysLeft <= 0 : p.daysLeft === i));
+    return { date, items };
+  });
+  const firstBusy = days.findIndex((d) => d.items.length > 0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const sel = picked ?? Math.max(0, firstBusy);
+  const selDay = days[sel];
+  const selName =
+    sel === 0 ? 'Today' : sel === 1 ? 'Tomorrow' : selDay.date.toLocaleDateString('en-US', { weekday: 'long' });
+
+  return (
+    <View style={{ gap: 8 }}>
+      <SectionTitle icon={CalendarDays}>This week</SectionTitle>
+      <Card style={{ padding: 10, gap: 10 }}>
+        <View style={styles.week}>
+          {days.map(({ date, items }, i) => {
+            const on = i === sel;
+            return (
+              <Pressable
+                key={i}
+                accessibilityRole="button"
+                accessibilityLabel={`${date.toLocaleDateString('en-US', { weekday: 'long' })}: ${items.length} running out`}
+                accessibilityState={{ selected: on }}
+                onPress={() => setPicked(i)}
+                style={[styles.day, on && styles.dayOn]}>
+                <T style={[styles.dayInitial, on && { color: Colors.onDark }]}>
+                  {date.toLocaleDateString('en-US', { weekday: 'narrow' })}
+                </T>
+                <T style={[styles.dayNum, on && { color: Colors.onDark }]}>{date.getDate()}</T>
+                <View style={styles.dots}>
+                  {items.slice(0, 3).map(({ item }) => (
+                    <View key={item.id} style={[styles.dot, on && { backgroundColor: '#9FE3BF' }]} />
+                  ))}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.dayDetail}>
+          <T variant="small" style={{ color: Colors.inkSoft }}>
+            <T variant="small" style={{ fontFamily: Fonts.semibold, color: Colors.ink }}>
+              {selName}:{' '}
+            </T>
+            {selDay.items.length === 0
+              ? 'nothing runs out.'
+              : `${listNames(selDay.items)} ${selDay.items.length === 1 ? 'runs' : 'run'} out.`}
+          </T>
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/** The home screen: when to shop, what's coming this week, what to use up. */
 export function Home({
   error,
   onUpload,
@@ -86,32 +201,35 @@ export function Home({
 }) {
   const { pantry, name } = useStore();
   const now = new Date();
-  const today = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
+  const today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
   const predicted = pantry
-    .map((item) => ({ item, p: predict(item) }))
+    .map((item) => ({ item, p: predict(item, now) }))
+    .filter(({ item }) => item.haul !== 'skipped')
     .sort((a, b) => a.p.daysLeft - b.p.daysLeft);
-  const low = predicted.filter(
-    ({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && p.daysLeft <= RESTOCK_WINDOW_DAYS)
-  );
-  const soon = predicted.filter(({ item }) => item.haul !== 'skipped').slice(0, 3);
+  const low = pantry
+    .map((item) => ({ item, p: predict(item, now) }))
+    .filter(({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && p.daysLeft <= RESTOCK_WINDOW_DAYS))
+    .sort((a, b) => a.p.daysLeft - b.p.daysLeft);
+  const firstOut = predicted[0]?.p.runOut;
 
-  const counts = (Object.keys(CATEGORY_LABEL) as Category[]).map((c) => ({
-    category: c,
-    count: pantry.filter((p) => p.category === c).length,
-  }));
+  // Fresh food bought a while back: worth using before it turns.
+  const useSoon = predicted
+    .filter(({ item }) => item.category === 'perishable')
+    .map((r) => {
+      const last = r.item.purchases.map((d) => new Date(d).getTime()).sort((a, b) => a - b).at(-1) ?? now.getTime();
+      return { ...r, since: Math.floor((now.getTime() - last) / DAY) };
+    })
+    .filter(({ p, since }) => since >= Math.max(4, Math.round(p.intervalDays * 0.6)))
+    .sort((a, b) => b.since - a.since)
+    .slice(0, 3);
 
   // One plain sentence that answers "do I need to shop?"
-  const firstOut = predicted.find(({ item }) => item.haul !== 'skipped')?.p.runOut;
   const statusLine =
     pantry.length === 0
       ? 'Let’s get your pantry set up.'
       : low.length > 0
-        ? `${low.length} ${low.length === 1 ? 'thing is' : 'things are'} running low. Shop by ${dayLabel(low[0].p.runOut, now)}.`
+        ? `${low.length} ${low.length === 1 ? 'thing is' : 'things are'} running low.`
         : firstOut
           ? `You’re stocked until ${dayLabel(firstOut, now)}.`
           : 'You’re stocked.';
@@ -150,80 +268,24 @@ export function Home({
           </Card>
         ) : (
           <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.navigate('/cart')}
-              style={({ pressed }) => [styles.status, pressed && { opacity: 0.9 }]}>
-              {low.length > 0 ? (
-                <>
-                  <View style={styles.statusIcon}>
-                    <Clock size={20} strokeWidth={STROKE} color={Colors.onDark} />
-                  </View>
-                  <View style={styles.statusTop}>
-                    <T style={styles.bigNum}>{low.length}</T>
-                    <T style={styles.statusLabel}>
-                      {low.length === 1 ? 'item' : 'items'} running low
-                    </T>
-                  </View>
-                  <View style={styles.chips}>
-                    {low.slice(0, 4).map(({ item }) => (
-                      <View key={item.id} style={styles.chip}>
-                        <T style={styles.chipText}>{item.name}</T>
-                      </View>
-                    ))}
-                    {low.length > 4 && (
-                      <View style={styles.chip}>
-                        <T style={styles.chipText}>+{low.length - 4} more</T>
-                      </View>
-                    )}
-                  </View>
-                </>
-              ) : (
-                <View style={{ gap: 4 }}>
-                  <CircleCheck size={24} strokeWidth={STROKE} color={Colors.onDark} />
-                  <T style={[styles.statusLabel, { fontFamily: Fonts.bold, fontSize: 22 }]}>
-                    You’re stocked
-                  </T>
-                  <T style={styles.statusSub}>Nothing runs out in the next {RESTOCK_WINDOW_DAYS} days.</T>
-                </View>
-              )}
-              <View style={styles.statusLinkRow}>
-                <T style={styles.statusLink}>Open cart</T>
-                <ArrowRight size={16} strokeWidth={2} color={Colors.onDark} />
-              </View>
-            </Pressable>
+            <NextTrip low={low} firstOut={firstOut} now={now} />
+            <WeekStrip rows={predicted} now={now} />
 
-            {soon.length > 0 && (
+            {useSoon.length > 0 && (
               <View style={{ gap: 8 }}>
-                <SectionTitle icon={Clock}>Running out soon</SectionTitle>
+                <SectionTitle icon={Hourglass}>Use it soon</SectionTitle>
                 <Card style={{ padding: 0, gap: 0 }}>
-                  {soon.map(({ item, p }, i) => (
+                  {useSoon.map(({ item, since }, i) => (
                     <View key={item.id} style={[styles.soonRow, i > 0 && styles.divider]}>
                       <T variant="label" style={{ flex: 1 }} numberOfLines={1}>
                         {item.name}
                       </T>
-                      <T variant="small">{runOutLabel(p)}</T>
+                      <T variant="small">Bought {since} days ago</T>
                     </View>
                   ))}
                 </Card>
               </View>
             )}
-
-            <View style={{ gap: 8 }}>
-              <SectionTitle icon={LayoutGrid}>Pantry at a glance</SectionTitle>
-              <View style={styles.tiles}>
-                {counts.map(({ category, count }) => {
-                  const Icon = CATEGORY_ICONS[category];
-                  return (
-                  <View key={category} style={styles.tile}>
-                    <Icon size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
-                    <T style={styles.tileNum}>{count}</T>
-                    <T variant="small">{CATEGORY_LABEL[category]}</T>
-                  </View>
-                  );
-                })}
-              </View>
-            </View>
 
             {lastDate && (
               <View style={styles.lastScan}>
@@ -270,24 +332,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  status: {
+  trip: {
     backgroundColor: Colors.accent,
     borderRadius: 24,
     padding: 20,
-    gap: 14,
+    gap: 12,
     boxShadow: Shadow,
   },
-  statusTop: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  bigNum: {
-    fontFamily: Fonts.extrabold,
-    fontSize: 56,
-    lineHeight: 58,
-    letterSpacing: -2.5,
-    color: Colors.onDark,
-    fontVariant: ['tabular-nums'],
+  tripHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tripIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(243,242,238,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  statusLabel: { fontFamily: Fonts.semibold, fontSize: 18, color: Colors.onDark, letterSpacing: -0.4 },
-  statusSub: { color: 'rgba(243,242,238,0.8)' },
+  tripEyebrow: { fontFamily: Fonts.semibold, fontSize: 14, color: 'rgba(243,242,238,0.8)' },
+  tripTitle: { fontFamily: Fonts.bold, fontSize: 26, lineHeight: 30, letterSpacing: -1, color: Colors.onDark },
+  tripSub: { color: 'rgba(243,242,238,0.8)' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     backgroundColor: 'rgba(243,242,238,0.16)',
@@ -296,30 +359,20 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   chipText: { color: Colors.onDark, fontSize: 14 },
-  statusLink: { fontFamily: Fonts.semibold, color: Colors.onDark, fontSize: 15 },
-  statusLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(243,242,238,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  tripLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  tripLinkText: { fontFamily: Fonts.semibold, color: Colors.onDark, fontSize: 15 },
+  week: { flexDirection: 'row', gap: 4 },
+  day: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: 16 },
+  dayOn: { backgroundColor: Colors.ink },
+  dayInitial: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.inkMuted },
+  dayNum: { fontFamily: Fonts.semibold, fontSize: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  dots: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center', marginTop: 2 },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.accent },
+  dayDetail: { paddingHorizontal: 8, paddingBottom: 6 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lastScan: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted },
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  tiles: { flexDirection: 'row', gap: 10 },
-  tile: {
-    flex: 1,
-    backgroundColor: Colors.card,
-    borderRadius: 18,
-    padding: 14,
-    gap: 4,
-    boxShadow: Shadow,
-  },
-  tileNum: { fontFamily: Fonts.bold, fontSize: 26, letterSpacing: -1, color: Colors.ink, fontVariant: ['tabular-nums'] },
   errorBox: { backgroundColor: Colors.warnBg, borderRadius: 14, padding: 12 },
 });
