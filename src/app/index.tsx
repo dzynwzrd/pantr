@@ -9,7 +9,7 @@ import { ItemCard, SkeletonCard } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
 import { SwipeRow } from '@/components/swipe-row';
 import { Button, T } from '@/components/ui';
-import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
+import { Colors, Fonts, Shadow, TOP_INSET } from '@/constants/theme';
 import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from '@/lib/sample';
 import { parseReceipt, prepareImage } from '@/lib/scan';
 import { activeConflicts, useStore } from '@/lib/store';
@@ -263,22 +263,12 @@ export default function ScanScreen() {
 
         {phase === 'reading' && <ReadingStatus stage={stage} slow={slow} />}
 
-        {done && !sorted && (
-          <View style={styles.legend}>
-            <T variant="small">← Delete</T>
-            <T variant="small" style={{ color: Colors.ink }}>
-              Swipe each item
-            </T>
-            <T variant="small" style={{ color: Colors.accent }}>
-              Keep →
-            </T>
-          </View>
-        )}
-
-        {visible.map((line) => (
+        {visible.map((line, i) => (
           <Animated.View key={line.key} layout={LinearTransition.duration(220)} exiting={FadeOut.duration(160)}>
             <SwipeRow
               rounded
+              peek={done && i === 0 ? 'scan' : undefined}
+              peekDelay={500}
               left={done ? { label: 'Delete', color: '#B4463A', onAction: () => remove(line) } : undefined}
               right={done ? { label: 'Keep', color: Colors.accent, onAction: () => keep(line) } : undefined}>
               <ItemCard
@@ -339,14 +329,12 @@ export default function ScanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  legend: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
   sortedBox: {
     alignItems: 'center',
     gap: 12,
     backgroundColor: Colors.card,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    boxShadow: Shadow,
     padding: 24,
   },
   undoBar: {

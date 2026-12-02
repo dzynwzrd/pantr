@@ -29,6 +29,9 @@ export const Fonts = {
   extrabold: 'Epilogue_800ExtraBold',
 } as const;
 
+/** Soft card shadow, used instead of borders. */
+export const Shadow = '0 6px 18px rgba(23,24,27,0.07)';
+
 export const Radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
 
 /** On web the tab bar sits at the top, so screens need room under it. */

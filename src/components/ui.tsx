@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Colors, Fonts, Radius } from '@/constants/theme';
+import { Colors, Fonts, Radius, Shadow } from '@/constants/theme';
 
 type Variant = 'title' | 'heading' | 'body' | 'label' | 'small';
 
@@ -174,8 +174,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.card,
     borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    boxShadow: Shadow,
     padding: 16,
     gap: 10,
   },

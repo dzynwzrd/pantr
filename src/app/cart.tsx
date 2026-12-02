@@ -62,12 +62,12 @@ export default function CartScreen() {
     item,
     p,
     inHaul,
-    peekRow,
+    peekKey,
   }: {
     item: PantryItem;
     p: ReturnType<typeof predict>;
     inHaul: boolean;
-    peekRow?: boolean;
+    peekKey?: string;
   }) {
     const done = mode === 'store' && checked.includes(item.id);
     const conflicts = activeConflicts(item.conflicts, preferences);
@@ -82,7 +82,8 @@ export default function CartScreen() {
     return (
       <SwipeRow
         rounded
-        peek={peekRow}
+        peek={peekKey}
+        peekDelay={peekKey === 'cart-add' ? 2600 : 700}
         left={inHaul ? { label: 'Skip this haul', color: Colors.ink, onAction: () => skip(item) } : undefined}
         right={
           inHaul
@@ -166,10 +167,7 @@ export default function CartScreen() {
           </Card>
         ) : (
           <>
-            <View style={styles.sectionHead}>
-              <T style={styles.section}>Next haul</T>
-              <T variant="small">← swipe to skip</T>
-            </View>
+            <T style={styles.section}>Next haul</T>
             <View style={styles.stack}>
               {staged.length === 0 ? (
                 <View style={styles.row}>
@@ -177,7 +175,7 @@ export default function CartScreen() {
                 </View>
               ) : (
                 staged.map(({ item, p }, i) => (
-                  <Row key={item.id} item={item} p={p} inHaul peekRow={i === 0} />
+                  <Row key={item.id} item={item} p={p} inHaul peekKey={i === 0 ? 'cart-skip' : undefined} />
                 ))
               )}
             </View>
@@ -186,13 +184,10 @@ export default function CartScreen() {
             )}
             {later.length > 0 && (
               <>
-                <View style={styles.sectionHead}>
-                  <T style={styles.section}>Later</T>
-                  <T variant="small">swipe to add →</T>
-                </View>
+                <T style={styles.section}>Later</T>
                 <View style={styles.stack}>
-                  {later.map(({ item, p }) => (
-                    <Row key={item.id} item={item} p={p} inHaul={false} />
+                  {later.map(({ item, p }, i) => (
+                    <Row key={item.id} item={item} p={p} inHaul={false} peekKey={i === 0 ? 'cart-add' : undefined} />
                   ))}
                 </View>
               </>
@@ -228,8 +223,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 },
-  section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted },
+  section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 4 },
   stack: { gap: 10 },
   row: {
     flexDirection: 'row',
@@ -237,8 +231,6 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: Colors.card,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   rowOpen: { backgroundColor: '#F4F7F5' },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

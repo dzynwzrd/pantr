@@ -1,28 +1,31 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Swipeable, {
   SwipeDirection,
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { Fonts } from '@/constants/theme';
+import { Fonts, Shadow } from '@/constants/theme';
 
 type Action = { label: string; color: string; onAction: () => void };
 
-/** The teaching nudge runs once per app session, on whichever row asks first. */
-let peekDone = false;
+/** Each teaching nudge (by key) runs once per app session. */
+const peeked = new Set<string>();
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * A row you can swipe. Swiping left reveals `left` (e.g. Skip), swiping right
  * reveals `right` (e.g. Add). Swiping past the threshold triggers it.
- * `peek` nudges the row once to show that it swipes.
+ * `peek` (a key) slides the row open a little, once per session, to show
+ * what's underneath: first the swipe-right action, then the swipe-left one.
  */
 export function SwipeRow({
   children,
   left,
   right,
   peek,
+  peekDelay = 700,
   rounded,
 }: {
   children: ReactNode;
@@ -32,30 +35,43 @@ export function SwipeRow({
   left?: Action;
   /** Action when the user swipes right. */
   right?: Action;
-  peek?: boolean;
+  peek?: string;
+  /** Wait before peeking, e.g. until cards finish landing. */
+  peekDelay?: number;
 }) {
   const ref = useRef<SwipeableMethods>(null);
   /** True while the teaching nudge runs, so it never counts as a real swipe. */
   const peeking = useRef(false);
 
+  const hasLeft = !!left;
+  const hasRight = !!right;
   useEffect(() => {
-    if (!peek || !left || peekDone) return;
-    peekDone = true;
-    const open = setTimeout(() => {
+    if (!peek || peeked.has(peek) || (!hasLeft && !hasRight)) return;
+    peeked.add(peek);
+    let cancelled = false;
+    (async () => {
+      await wait(peekDelay);
       peeking.current = true;
-      ref.current?.openRight();
-    }, 700);
-    const close = setTimeout(() => {
-      ref.current?.close();
-      setTimeout(() => (peeking.current = false), 400);
-    }, 1500);
+      if (hasRight && !cancelled) {
+        ref.current?.openLeft(); // slide right: shows the swipe-right action
+        await wait(750);
+        ref.current?.close();
+        await wait(450);
+      }
+      if (hasLeft && !cancelled) {
+        ref.current?.openRight(); // slide left: shows the swipe-left action
+        await wait(750);
+        ref.current?.close();
+        await wait(450);
+      }
+      peeking.current = false;
+    })();
     return () => {
-      clearTimeout(open);
-      clearTimeout(close);
+      cancelled = true;
     };
-  }, [peek, left]);
+  }, [peek, peekDelay, hasLeft, hasRight]);
 
-  return (
+  const row = (
     <Swipeable
       ref={ref}
       friction={1.6}
@@ -77,6 +93,8 @@ export function SwipeRow({
       {children}
     </Swipeable>
   );
+  // The shadow sits outside the clipped swipe area so it isn't cut off.
+  return rounded ? <View style={styles.shadow}>{row}</View> : row;
 }
 
 function Panel({
@@ -106,5 +124,6 @@ function Panel({
 const styles = StyleSheet.create({
   panel: { width: 160, justifyContent: 'center', paddingHorizontal: 20 },
   rounded: { borderRadius: 20, overflow: 'hidden' },
+  shadow: { borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: Shadow },
   label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.2 },
 });

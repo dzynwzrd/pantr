@@ -66,12 +66,11 @@ export function SkeletonCard({ dim }: { dim?: boolean }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1 },
-  review: { borderColor: Colors.warnBorder, backgroundColor: '#FFFDF7' },
-  conflict: { borderColor: Colors.warnBorder },
+  // Warm tint instead of a border, so flagged cards still stand out.
+  review: { backgroundColor: '#FFF8EA' },
+  conflict: { backgroundColor: '#FFF8EA' },
   skeleton: {
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(23,24,27,0.06)',
     backgroundColor: 'rgba(23,24,27,0.03)',
     padding: 16,
     gap: 12,

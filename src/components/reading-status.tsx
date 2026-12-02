@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { T } from '@/components/ui';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Shadow } from '@/constants/theme';
 
 /** The four stages of the AI loop, from the deck's latency slide. */
 export const READING_STAGES = [
@@ -61,8 +61,7 @@ const styles = StyleSheet.create({
   box: {
     backgroundColor: Colors.card,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    boxShadow: Shadow,
     padding: 16,
     gap: 12,
   },
