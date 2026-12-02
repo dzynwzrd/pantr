@@ -81,6 +81,7 @@ export default function CartScreen() {
 
     return (
       <SwipeRow
+        rounded
         peek={peekRow}
         left={inHaul ? { label: 'Skip this haul', color: Colors.ink, onAction: () => skip(item) } : undefined}
         right={
@@ -169,7 +170,7 @@ export default function CartScreen() {
               <T style={styles.section}>Next haul</T>
               <T variant="small">← swipe to skip</T>
             </View>
-            <Card style={styles.listCard}>
+            <View style={styles.stack}>
               {staged.length === 0 ? (
                 <View style={styles.row}>
                   <T variant="small">You’re stocked for the next {RESTOCK_WINDOW_DAYS} days.</T>
@@ -179,7 +180,7 @@ export default function CartScreen() {
                   <Row key={item.id} item={item} p={p} inHaul peekRow={i === 0} />
                 ))
               )}
-            </Card>
+            </View>
             {mode === 'digital' && staged.length > 0 && (
               <Button title="Export Cart" onPress={exportCart} />
             )}
@@ -189,11 +190,11 @@ export default function CartScreen() {
                   <T style={styles.section}>Later</T>
                   <T variant="small">swipe to add →</T>
                 </View>
-                <Card style={styles.listCard}>
+                <View style={styles.stack}>
                   {later.map(({ item, p }) => (
                     <Row key={item.id} item={item} p={p} inHaul={false} />
                   ))}
-                </Card>
+                </View>
               </>
             )}
             <T variant="small" style={{ textAlign: 'center' }}>
@@ -229,14 +230,15 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted },
-  listCard: { padding: 0, gap: 0, overflow: 'hidden' },
+  stack: { gap: 10 },
   row: {
     flexDirection: 'row',
     gap: 12,
     padding: 16,
     backgroundColor: Colors.card,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   rowOpen: { backgroundColor: '#F4F7F5' },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

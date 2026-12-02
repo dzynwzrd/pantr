@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Swipeable, {
   SwipeDirection,
   type SwipeableMethods,
@@ -22,8 +23,11 @@ export function SwipeRow({
   left,
   right,
   peek,
+  rounded,
 }: {
   children: ReactNode;
+  /** Clip the action panels to a rounded card shape. */
+  rounded?: boolean;
   /** Action when the user swipes left. */
   left?: Action;
   /** Action when the user swipes right. */
@@ -55,13 +59,14 @@ export function SwipeRow({
     <Swipeable
       ref={ref}
       friction={1.6}
+      containerStyle={rounded ? styles.rounded : undefined}
       leftThreshold={90}
       rightThreshold={90}
       overshootLeft={false}
       overshootRight={false}
       // Swiping right reveals the panel on the left edge, and vice versa.
-      renderLeftActions={right ? () => <Panel action={right} align="left" /> : undefined}
-      renderRightActions={left ? () => <Panel action={left} align="right" /> : undefined}
+      renderLeftActions={right ? (progress) => <Panel action={right} align="left" progress={progress} /> : undefined}
+      renderRightActions={left ? (progress) => <Panel action={left} align="right" progress={progress} /> : undefined}
       onSwipeableWillOpen={(direction) => {
         if (peeking.current) return;
         // `direction` is the way the row moved: RIGHT = the user swiped right.
@@ -74,20 +79,32 @@ export function SwipeRow({
   );
 }
 
-function Panel({ action, align }: { action: Action; align: 'left' | 'right' }) {
+function Panel({
+  action,
+  align,
+  progress,
+}: {
+  action: Action;
+  align: 'left' | 'right';
+  progress: SharedValue<number>;
+}) {
+  // Hidden while the row is at rest, so no colour peeks out around rounded corners.
+  const visible = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
   return (
-    <View
+    <Animated.View
       style={[
         styles.panel,
         { backgroundColor: action.color },
         align === 'left' ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' },
+        visible,
       ]}>
       <Text style={styles.label}>{action.label}</Text>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   panel: { width: 160, justifyContent: 'center', paddingHorizontal: 20 },
+  rounded: { borderRadius: 20, overflow: 'hidden' },
   label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.2 },
 });

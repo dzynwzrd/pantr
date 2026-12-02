@@ -55,8 +55,8 @@ The app opens in Expo Go. Code changes reload on your phone automatically.
 
 | Screen | What it does |
 | --- | --- |
-| **Scan** | Upload a receipt or cart screenshot, or take a photo. Claude reads it; item cards land one at a time over skeletons. Low-confidence reads get a **Review needed** tag with the raw receipt text. Every card has a Perishable / Pantry / Household toggle to fix wrong tags. |
-| **Cart** | Items running out soon, staged automatically. **In-store list** lets you check items off; **Digital cart** has **Export Cart** (share sheet). Tap an item to fix its tag or remove it. |
+| **Scan** | Upload a receipt or cart screenshot, or take a photo. While Claude reads it, status lines step through the four stages; then item cards land one at a time. Each item is its own card: **swipe right to keep** (it goes into your pantry and shows up in the Cart), **swipe left to delete** (with Undo). Low-confidence reads get a **Review needed** tag; every card has a Perishable / Pantry / Household toggle. |
+| **Cart** | Items running out soon, staged automatically, as separate cards. **Swipe left to skip** an item this haul, **swipe right** on a Later item to add it early (both with Undo). **In-store list** lets you check items off; **Digital cart** has **Export Cart** (share sheet). Long-press an item to fix its tag or remove it. |
 | **Profile** | Optional dietary preferences (allergies, diets). Off by default, never inferred. Conflicting items get flagged at scan time and in the cart. |
 
 **Restock prediction:** the gap between repeat purchases of the same item becomes its usage rate (recent gaps weigh more). With only one purchase, PanTree uses Claude's estimate and labels it "AI estimate".

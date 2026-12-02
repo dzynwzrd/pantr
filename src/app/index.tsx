@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ItemCard, SkeletonCard } from '@/components/item-card';
@@ -15,6 +16,11 @@ import { activeConflicts, useStore } from '@/lib/store';
 import type { Category, ParsedItem, ParseResult } from '@/lib/types';
 
 type Phase = 'idle' | 'reading' | 'review' | 'error';
+/** A parsed line plus a stable key, so cards keep their identity as others are swiped away. */
+type Line = ParsedItem & { key: string };
+type LastAction = { kind: 'kept' | 'deleted'; line: Line; index: number };
+
+let keySeq = 0;
 
 /** How fast parsed cards land one after another (staggered loading). */
 const REVEAL_MS = 380;
@@ -28,13 +34,15 @@ export default function ScanScreen() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [photo, setPhoto] = useState<string | null>(null);
   const [store, setStore] = useState<string | null>(null);
-  const [items, setItems] = useState<ParsedItem[]>([]);
+  const [items, setItems] = useState<Line[]>([]);
   const [shown, setShown] = useState(0);
   const [error, setError] = useState('');
   const [isSample, setIsSample] = useState(false);
   const [stage, setStage] = useState(0);
   const [slow, setSlow] = useState(false);
-  const [removed, setRemoved] = useState<{ item: ParsedItem; index: number } | null>(null);
+  const [last, setLast] = useState<LastAction | null>(null);
+  const [kept, setKept] = useState(0);
+  const [deleted, setDeleted] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // While the AI reads, step through the stages; hold on the last one.
@@ -62,7 +70,10 @@ export default function ScanScreen() {
 
   function showResult(result: ParseResult) {
     setStore(result.store);
-    setItems(result.items);
+    setItems(result.items.map((it) => ({ ...it, key: `l${keySeq++}` })));
+    setKept(0);
+    setDeleted(0);
+    setLast(null);
     setShown(0);
     setPhase('review');
   }
@@ -109,32 +120,57 @@ export default function ScanScreen() {
     setTimeout(() => showResult(SAMPLE_RECEIPT), 7500);
   }
 
-  function setCategory(i: number, category: Category) {
-    setItems((list) => list.map((it, j) => (j === i ? { ...it, category } : it)));
+  function setCategory(key: string, category: Category) {
+    setItems((list) => list.map((it) => (it.key === key ? { ...it, category } : it)));
   }
 
-  function removeLine(i: number) {
-    const item = items[i];
-    setItems((list) => list.filter((_, j) => j !== i));
+  const history = isSample ? SAMPLE_HISTORY : undefined;
+
+  /** Swipe right: the item goes straight into the pantry and shows up in the Cart tab. */
+  function keep(line: Line) {
+    const index = items.findIndex((l) => l.key === line.key);
+    addReceipt([line], store, history);
+    setItems((list) => list.filter((l) => l.key !== line.key));
     setShown((n) => n - 1);
-    setRemoved({ item, index: i });
+    setKept((n) => n + 1);
+    setLast({ kind: 'kept', line, index });
   }
 
-  function undoRemove() {
-    if (!removed) return;
-    setItems((list) => [...list.slice(0, removed.index), removed.item, ...list.slice(removed.index)]);
+  /** Swipe left: the line is thrown away (misread, or not worth tracking). */
+  function remove(line: Line) {
+    const index = items.findIndex((l) => l.key === line.key);
+    setItems((list) => list.filter((l) => l.key !== line.key));
+    setShown((n) => n - 1);
+    setDeleted((n) => n + 1);
+    setLast({ kind: 'deleted', line, index });
+  }
+
+  function undoDelete() {
+    if (!last || last.kind !== 'deleted') return;
+    const { line, index } = last;
+    setItems((list) => [...list.slice(0, index), line, ...list.slice(index)]);
     setShown((n) => n + 1);
-    setRemoved(null);
+    setDeleted((n) => n - 1);
+    setLast(null);
   }
 
-  function save() {
-    addReceipt(items, store, isSample ? SAMPLE_HISTORY : undefined);
-    reset();
-    router.navigate('/cart');
+  function keepAll() {
+    addReceipt(items, store, history);
+    setKept((n) => n + items.length);
+    setItems([]);
+    setShown(0);
+    setLast(null);
+  }
+
+  function deleteAll() {
+    setDeleted((n) => n + items.length);
+    setItems([]);
+    setShown(0);
+    setLast(null);
   }
 
   function reset() {
-    setRemoved(null);
+    setLast(null);
     setPhase('idle');
     setItems([]);
     setShown(0);
@@ -184,16 +220,17 @@ export default function ScanScreen() {
   // ----- Reading / review: cards land one by one over skeletons -----
   const visible = items.slice(0, shown);
   const done = phase === 'review' && shown >= items.length;
-  const total = items.length || 0;
+  const total = items.length + kept + deleted;
+  const sorted = done && items.length === 0;
   // While reading, the bar creeps forward with each stage; then it tracks cards landing.
   const progress =
     phase === 'reading'
       ? ((stage + 1) / (READING_STAGES.length + 1)) * 0.6
       : total
-        ? shown / total
+        ? (shown + kept + deleted) / total
         : 0;
   const reviewCount = items.filter((i) => i.confidence === 'low').length;
-  const skeletons = phase === 'reading' ? 2 : Math.min(2, total - shown);
+  const skeletons = phase === 'reading' ? 2 : Math.min(2, items.length - shown);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -206,15 +243,17 @@ export default function ScanScreen() {
             <T variant="small">
               {phase === 'reading'
                 ? 'Reading your receipt…'
-                : done
-                  ? `${total} items${reviewCount ? ` · ${reviewCount} to review` : ''}`
-                  : 'Extracting items…'}
+                : sorted
+                  ? 'All sorted'
+                  : done
+                    ? `${items.length} to sort${reviewCount ? ` · ${reviewCount} to review` : ''}`
+                    : 'Extracting items…'}
             </T>
           </View>
           {photo && <Image source={{ uri: photo }} style={styles.thumb} />}
-          {phase === 'review' && (
+          {phase === 'review' && !sorted && (
             <T style={styles.count}>
-              {shown} / {total}
+              {shown + kept + deleted} / {total}
             </T>
           )}
         </View>
@@ -224,44 +263,73 @@ export default function ScanScreen() {
 
         {phase === 'reading' && <ReadingStatus stage={stage} slow={slow} />}
 
-        {done && <T variant="small">Misread line? Swipe it left to drop it.</T>}
-        {visible.map((it, i) => (
-          <SwipeRow
-            key={`${it.rawText}-${i}`}
-            left={
-              done
-                ? { label: 'Drop line', color: Colors.ink, onAction: () => removeLine(i) }
-                : undefined
-            }>
-            <ItemCard
-              item={it}
-              index={0}
-              conflicts={activeConflicts(it.conflicts, preferences)}
-              onCategory={(c) => setCategory(i, c)}
-            />
-          </SwipeRow>
+        {done && !sorted && (
+          <View style={styles.legend}>
+            <T variant="small">← Delete</T>
+            <T variant="small" style={{ color: Colors.ink }}>
+              Swipe each item
+            </T>
+            <T variant="small" style={{ color: Colors.accent }}>
+              Keep →
+            </T>
+          </View>
+        )}
+
+        {visible.map((line) => (
+          <Animated.View key={line.key} layout={LinearTransition.duration(220)} exiting={FadeOut.duration(160)}>
+            <SwipeRow
+              rounded
+              left={done ? { label: 'Delete', color: '#B4463A', onAction: () => remove(line) } : undefined}
+              right={done ? { label: 'Keep', color: Colors.accent, onAction: () => keep(line) } : undefined}>
+              <ItemCard
+                item={line}
+                index={0}
+                conflicts={activeConflicts(line.conflicts, preferences)}
+                onCategory={(c) => setCategory(line.key, c)}
+              />
+            </SwipeRow>
+          </Animated.View>
         ))}
         {Array.from({ length: skeletons }, (_, i) => (
           <SkeletonCard key={`s${i}`} dim={i > 0} />
         ))}
 
-        {removed && (
+        {last && !sorted && (
           <View style={styles.undoBar}>
             <T style={{ flex: 1, color: Colors.onDark }} numberOfLines={1}>
-              Dropped {removed.item.name}
+              {last.kind === 'kept' ? `Kept ${last.line.name}` : `Deleted ${last.line.name}`}
             </T>
-            <Pressable accessibilityRole="button" onPress={undoRemove} hitSlop={12}>
-              <T style={styles.undo}>Undo</T>
-            </Pressable>
+            {last.kind === 'deleted' ? (
+              <Pressable accessibilityRole="button" onPress={undoDelete} hitSlop={12}>
+                <T style={styles.undo}>Undo</T>
+              </Pressable>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => router.navigate('/cart')} hitSlop={12}>
+                <T style={styles.undo}>See cart</T>
+              </Pressable>
+            )}
           </View>
         )}
-        {done && (
+
+        {done && !sorted && (
           <View style={styles.actions}>
-            <T variant="small" style={{ textAlign: 'center' }}>
-              Check the tags, then add everything to your pantry.
+            <Button title={`Keep all ${items.length} remaining`} onPress={keepAll} />
+            <Button title="Delete the rest" kind="ghost" onPress={deleteAll} />
+          </View>
+        )}
+
+        {sorted && (
+          <View style={styles.sortedBox}>
+            <T variant="heading">
+              {kept} kept · {deleted} deleted
             </T>
-            <Button title={`Add ${total} items to pantry`} onPress={save} />
-            <Button title="Discard" kind="ghost" onPress={reset} />
+            <T variant="small" style={{ textAlign: 'center' }}>
+              {kept > 0
+                ? 'Kept items are in your pantry. PanTree stages them in the Cart as they run low.'
+                : 'Nothing was kept from this receipt.'}
+            </T>
+            {kept > 0 && <Button title="Go to Cart" onPress={() => { reset(); router.navigate('/cart'); }} />}
+            <Button title="Scan another receipt" kind={kept > 0 ? 'secondary' : 'primary'} onPress={reset} />
           </View>
         )}
       </ScrollView>
@@ -271,6 +339,16 @@ export default function ScanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
+  legend: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
+  sortedBox: {
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 24,
+  },
   undoBar: {
     flexDirection: 'row',
     alignItems: 'center',
