@@ -4,7 +4,9 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SwipeRow } from '@/components/swipe-row';
-import { Plus, Share as ShareIcon, SkipForward, TriangleAlert, Trash2 } from 'lucide-react-native';
+import { Plus, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } from 'lucide-react-native';
+
+import { CATEGORY_ICONS } from '@/components/category-icons';
 
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -14,6 +16,22 @@ import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
 
 type Mode = 'store' | 'digital';
 type Toast = { text: string; undo: () => void };
+type Entry = { item: PantryItem; p: ReturnType<typeof predict> };
+
+const ANY_STORE = 'Any store';
+const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL) as Category[];
+
+/** Group by the store each item was last bought at, biggest group first. */
+function byStore(entries: Entry[]) {
+  const groups = new Map<string, Entry[]>();
+  for (const e of entries) {
+    const key = e.item.store?.trim() || ANY_STORE;
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  return [...groups.entries()].sort(
+    ([a, x], [b, y]) => (a === ANY_STORE ? 1 : b === ANY_STORE ? -1 : y.length - x.length)
+  );
+}
 
 export default function CartScreen() {
   const { pantry, preferences, setCategory, removeItem, setHaul } = useStore();
@@ -50,10 +68,12 @@ export default function CartScreen() {
   }
 
   async function exportCart() {
-    const lines = staged.map(({ item }) => `• ${item.name} (${item.quantity})`);
+    const sections = byStore(staged).map(
+      ([store, rows]) => `${store}\n${rows.map(({ item }) => `• ${item.name} (${item.quantity})`).join('\n')}`
+    );
     await Share.share({
       title: 'PanTree restock cart',
-      message: `PanTree restock cart\n\n${lines.join('\n')}`,
+      message: `PanTree restock cart\n\n${sections.join('\n\n')}`,
     });
   }
 
@@ -175,17 +195,56 @@ export default function CartScreen() {
         ) : (
           <>
             <T style={styles.section}>Next haul</T>
-            <View style={styles.stack}>
-              {staged.length === 0 ? (
-                <View style={styles.row}>
-                  <T variant="small">You’re stocked for the next {RESTOCK_WINDOW_DAYS} days.</T>
+            {staged.length === 0 ? (
+              <View style={styles.row}>
+                <T variant="small">You’re stocked for the next {RESTOCK_WINDOW_DAYS} days.</T>
+              </View>
+            ) : (
+              byStore(staged).map(([store, rows], si) => (
+                <View key={store} style={styles.stack}>
+                  <View style={styles.storeHead}>
+                    <Store size={18} strokeWidth={1.75} color={Colors.ink} />
+                    <T style={styles.storeName}>{store}</T>
+                    <T variant="small">
+                      {rows.length} {rows.length === 1 ? 'item' : 'items'}
+                    </T>
+                  </View>
+                  {mode === 'store'
+                    ? // In the store: one aisle at a time.
+                      CATEGORY_ORDER.map((c) => {
+                        const inCat = rows.filter(({ item }) => item.category === c);
+                        if (inCat.length === 0) return null;
+                        const Icon = CATEGORY_ICONS[c];
+                        return (
+                          <View key={c} style={styles.stack}>
+                            <View style={styles.catHead}>
+                              <Icon size={14} strokeWidth={1.75} color={Colors.inkMuted} />
+                              <T style={styles.catName}>{CATEGORY_LABEL[c]}</T>
+                            </View>
+                            {inCat.map(({ item, p }) => (
+                              <Row
+                                key={item.id}
+                                item={item}
+                                p={p}
+                                inHaul
+                                peekKey={si === 0 && item.id === rows[0].item.id ? 'cart-skip' : undefined}
+                              />
+                            ))}
+                          </View>
+                        );
+                      })
+                    : rows.map(({ item, p }, i) => (
+                        <Row
+                          key={item.id}
+                          item={item}
+                          p={p}
+                          inHaul
+                          peekKey={si === 0 && i === 0 ? 'cart-skip' : undefined}
+                        />
+                      ))}
                 </View>
-              ) : (
-                staged.map(({ item, p }, i) => (
-                  <Row key={item.id} item={item} p={p} inHaul peekKey={i === 0 ? 'cart-skip' : undefined} />
-                ))
-              )}
-            </View>
+              ))
+            )}
             {mode === 'digital' && staged.length > 0 && (
               <Button icon={ShareIcon} title="Export Cart" onPress={exportCart} />
             )}
@@ -232,6 +291,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 4 },
   stack: { gap: 10 },
+  storeHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  storeName: { flex: 1, fontFamily: Fonts.bold, fontSize: 18, letterSpacing: -0.5, color: Colors.ink },
+  catHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingLeft: 2 },
+  catName: { fontFamily: Fonts.semibold, fontSize: 13, color: Colors.inkMuted },
   row: {
     flexDirection: 'row',
     gap: 12,

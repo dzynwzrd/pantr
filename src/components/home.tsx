@@ -8,10 +8,7 @@ import {
   ArrowRight,
   Camera,
   CalendarDays,
-  Carrot,
   LayoutGrid,
-  Package,
-  SprayCan,
   CircleCheck,
   Hourglass,
   Image as ImageIcon,
@@ -21,17 +18,13 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 
+import { CATEGORY_ICONS } from '@/components/category-icons';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { predict, RESTOCK_WINDOW_DAYS, type Prediction } from '@/lib/predict';
 import { useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
 
-const CATEGORY_ICONS: Record<Category, IconType> = {
-  perishable: Carrot,
-  pantry: Package,
-  household: SprayCan,
-};
 
 const DAY = 24 * 60 * 60 * 1000;
 
