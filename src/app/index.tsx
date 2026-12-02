@@ -8,6 +8,7 @@ import { ItemCard, SkeletonCard } from '@/components/item-card';
 import { Button, T } from '@/components/ui';
 import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
 import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from '@/lib/sample';
+import { parseReceipt, prepareImage } from '@/lib/scan';
 import { activeConflicts, useStore } from '@/lib/store';
 import type { Category, ParsedItem, ParseResult } from '@/lib/types';
 
@@ -44,7 +45,7 @@ export default function ScanScreen() {
   }
 
   async function pick(source: 'camera' | 'library') {
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true };
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
     let res: ImagePicker.ImagePickerResult;
     if (source === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -58,23 +59,14 @@ export default function ScanScreen() {
       res = await ImagePicker.launchImageLibraryAsync(opts);
     }
     const asset = res.canceled ? null : res.assets[0];
-    if (!asset?.base64) return;
+    if (!asset) return;
 
     setIsSample(false);
     setPhoto(asset.uri);
     setPhase('reading');
     try {
-      const r = await fetch('/api/parse', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: asset.base64,
-          mimeType: asset.mimeType ?? 'image/jpeg',
-          preferences,
-        }),
-      });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error ?? 'Something went wrong.');
+      const image = await prepareImage(asset.uri, asset.width);
+      const data = await parseReceipt(image, preferences);
       if (!data.items?.length) throw new Error('No items found. Is that a receipt or a cart?');
       showResult(data);
     } catch (e) {

@@ -47,6 +47,16 @@ const TOOL = {
   },
 };
 
+function friendlyError(status: number): string {
+  if (status === 401 || status === 403) return 'The API key isn’t valid. Check ANTHROPIC_API_KEY in .env.';
+  if (status === 400) return 'The AI couldn’t read that image. Try a clearer photo.';
+  if (status === 402) return 'The API account is out of credit. Add credit in the Anthropic Console.';
+  if (status === 413) return 'Image too large. Try a closer or smaller photo.';
+  if (status === 429) return 'Too many scans at once. Wait a moment and try again.';
+  if (status >= 500) return 'The AI is busy right now. Try again in a moment.';
+  return `The AI request failed (${status}).`;
+}
+
 type Body = {
   imageBase64?: string;
   mimeType?: string;
@@ -79,40 +89,50 @@ export async function POST(request: Request) {
   const mediaType = ALLOWED_TYPES.includes(body.mimeType ?? '') ? body.mimeType! : 'image/jpeg';
   const prefs = (body.preferences ?? []).filter((p) => typeof p === 'string').slice(0, 20);
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 4096,
-      system: SYSTEM,
-      tools: [TOOL],
-      tool_choice: { type: 'tool', name: 'record_receipt' },
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
-            {
-              type: 'text',
-              text: prefs.length
-                ? `The user's dietary preferences: ${prefs.join(', ')}.`
-                : 'The user has set no dietary preferences.',
-            },
-          ],
-        },
-      ],
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      signal: AbortSignal.timeout(55_000),
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4096,
+        system: SYSTEM,
+        tools: [TOOL],
+        tool_choice: { type: 'tool', name: 'record_receipt' },
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
+              {
+                type: 'text',
+                text: prefs.length
+                  ? `The user's dietary preferences: ${prefs.join(', ')}.`
+                  : 'The user has set no dietary preferences.',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  } catch (e) {
+    const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    return Response.json(
+      { error: timedOut ? 'The AI took too long. Try again.' : 'Couldn’t reach the AI. Check the internet connection.' },
+      { status: 504 }
+    );
+  }
 
   if (!res.ok) {
     const detail = await res.text();
     console.error('Claude API error', res.status, detail);
-    return Response.json({ error: `The AI request failed (${res.status}).` }, { status: 502 });
+    return Response.json({ error: friendlyError(res.status) }, { status: 502 });
   }
 
   const data = await res.json();
