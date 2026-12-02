@@ -42,4 +42,9 @@ export type PantryItem = {
   conflicts?: string[];
   /** Set when the user corrected the category, so a re-scan doesn't undo it. */
   userCorrected?: boolean;
+  /**
+   * The user's override for the next haul, set by swiping: "added" pulls it in
+   * early, "skipped" leaves it out this time. Cleared when the item is bought again.
+   */
+  haul?: 'added' | 'skipped';
 };

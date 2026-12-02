@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ItemCard, SkeletonCard } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
+import { SwipeRow } from '@/components/swipe-row';
 import { Button, T } from '@/components/ui';
 import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
 import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from '@/lib/sample';
@@ -33,6 +34,7 @@ export default function ScanScreen() {
   const [isSample, setIsSample] = useState(false);
   const [stage, setStage] = useState(0);
   const [slow, setSlow] = useState(false);
+  const [removed, setRemoved] = useState<{ item: ParsedItem; index: number } | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // While the AI reads, step through the stages; hold on the last one.
@@ -111,6 +113,20 @@ export default function ScanScreen() {
     setItems((list) => list.map((it, j) => (j === i ? { ...it, category } : it)));
   }
 
+  function removeLine(i: number) {
+    const item = items[i];
+    setItems((list) => list.filter((_, j) => j !== i));
+    setShown((n) => n - 1);
+    setRemoved({ item, index: i });
+  }
+
+  function undoRemove() {
+    if (!removed) return;
+    setItems((list) => [...list.slice(0, removed.index), removed.item, ...list.slice(removed.index)]);
+    setShown((n) => n + 1);
+    setRemoved(null);
+  }
+
   function save() {
     addReceipt(items, store, isSample ? SAMPLE_HISTORY : undefined);
     reset();
@@ -118,6 +134,7 @@ export default function ScanScreen() {
   }
 
   function reset() {
+    setRemoved(null);
     setPhase('idle');
     setItems([]);
     setShown(0);
@@ -207,19 +224,37 @@ export default function ScanScreen() {
 
         {phase === 'reading' && <ReadingStatus stage={stage} slow={slow} />}
 
+        {done && <T variant="small">Misread line? Swipe it left to drop it.</T>}
         {visible.map((it, i) => (
-          <ItemCard
+          <SwipeRow
             key={`${it.rawText}-${i}`}
-            item={it}
-            index={0}
-            conflicts={activeConflicts(it.conflicts, preferences)}
-            onCategory={(c) => setCategory(i, c)}
-          />
+            left={
+              done
+                ? { label: 'Drop line', color: Colors.ink, onAction: () => removeLine(i) }
+                : undefined
+            }>
+            <ItemCard
+              item={it}
+              index={0}
+              conflicts={activeConflicts(it.conflicts, preferences)}
+              onCategory={(c) => setCategory(i, c)}
+            />
+          </SwipeRow>
         ))}
         {Array.from({ length: skeletons }, (_, i) => (
           <SkeletonCard key={`s${i}`} dim={i > 0} />
         ))}
 
+        {removed && (
+          <View style={styles.undoBar}>
+            <T style={{ flex: 1, color: Colors.onDark }} numberOfLines={1}>
+              Dropped {removed.item.name}
+            </T>
+            <Pressable accessibilityRole="button" onPress={undoRemove} hitSlop={12}>
+              <T style={styles.undo}>Undo</T>
+            </Pressable>
+          </View>
+        )}
         {done && (
           <View style={styles.actions}>
             <T variant="small" style={{ textAlign: 'center' }}>
@@ -236,6 +271,16 @@ export default function ScanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
+  undoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.ink,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  undo: { color: '#9FE3BF', fontFamily: Fonts.semibold },
   idle: { flex: 1, padding: 24, paddingTop: 24 + TOP_INSET, paddingBottom: 110, justifyContent: 'space-between' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   center: { alignItems: 'center', gap: 14 },

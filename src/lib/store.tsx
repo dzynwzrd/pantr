@@ -26,6 +26,8 @@ type Store = State & {
   ) => void;
   setCategory: (id: string, category: Category) => void;
   removeItem: (id: string) => void;
+  /** Swipe right = "added", swipe left = "skipped", undefined = back to the prediction. */
+  setHaul: (id: string, haul: PantryItem['haul']) => void;
   togglePreference: (pref: string) => void;
   clearPantry: () => void;
 };
@@ -78,6 +80,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 store,
                 price: it.price,
                 conflicts: it.conflicts,
+                haul: undefined, // just bought, so any skip/add is done
               };
             } else {
               pantry.push({
@@ -101,6 +104,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           pantry: s.pantry.map((p) => (p.id === id ? { ...p, category, userCorrected: true } : p)),
         })),
       removeItem: (id) => setState((s) => ({ ...s, pantry: s.pantry.filter((p) => p.id !== id) })),
+      setHaul: (id, haul) =>
+        setState((s) => ({
+          ...s,
+          pantry: s.pantry.map((p) => (p.id === id ? { ...p, haul } : p)),
+        })),
       togglePreference: (pref) =>
         setState((s) => ({
           ...s,
