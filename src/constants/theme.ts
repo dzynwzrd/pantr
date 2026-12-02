@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 // PanTree design tokens — matches the critique deck: toned whites, clean borders,
 // varied opacities, one green accent, amber for warnings.
 
@@ -33,6 +31,3 @@ export const Fonts = {
 export const Shadow = '0 6px 18px rgba(23,24,27,0.07)';
 
 export const Radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
-
-/** On web the tab bar sits at the top, so screens need room under it. */
-export const TOP_INSET = Platform.OS === 'web' ? 76 : 0;

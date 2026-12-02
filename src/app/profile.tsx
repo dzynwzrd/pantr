@@ -1,9 +1,19 @@
 import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Pill, T } from '@/components/ui';
-import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
+import { Droplet, Leaf, Lock, MilkOff, Nut, Trash2, WheatOff } from 'lucide-react-native';
+
+import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
+import { Colors, Fonts } from '@/constants/theme';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
+
+const PREF_ICONS: Record<string, IconType> = {
+  'Nut allergy': Nut,
+  'Gluten-free': WheatOff,
+  'Dairy-free': MilkOff,
+  Vegetarian: Leaf,
+  'Low sodium': Droplet,
+};
 
 export default function ProfileScreen() {
   const { preferences, togglePreference, clearPantry, pantry } = useStore();
@@ -18,7 +28,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list}>
-        <T variant="title">Profile</T>
+        <T variant="title">Account</T>
 
         <View style={styles.sectionHead}>
           <T variant="label">Dietary preferences</T>
@@ -27,7 +37,13 @@ export default function ProfileScreen() {
         <Card style={{ padding: 0, gap: 0 }}>
           {PREFERENCE_OPTIONS.map((pref, i) => (
             <View key={pref} style={[styles.row, i > 0 && styles.divider]}>
-              <T>{pref}</T>
+              <View style={styles.prefLabel}>
+                {(() => {
+                  const Icon = PREF_ICONS[pref];
+                  return Icon ? <Icon size={20} strokeWidth={STROKE} color={Colors.ink} /> : null;
+                })()}
+                <T>{pref}</T>
+              </View>
               <Switch
                 value={preferences.includes(pref)}
                 onValueChange={() => togglePreference(pref)}
@@ -38,8 +54,9 @@ export default function ProfileScreen() {
           ))}
         </Card>
         <View style={styles.note}>
-          <T variant="small">
-            🔒 Only you see this. PanTree uses it to flag conflicting items before your cart goes out,
+          <Lock size={16} strokeWidth={STROKE} color={Colors.inkMuted} style={{ marginTop: 2 }} />
+          <T variant="small" style={{ flex: 1 }}>
+            Only you see this. PanTree uses it to flag conflicting items before your cart goes out,
             and never guesses health details from your purchases.
           </T>
         </View>
@@ -47,7 +64,7 @@ export default function ProfileScreen() {
         <T style={styles.section}>Data</T>
         <Card>
           <T variant="small">{pantry.length} items in your pantry, stored on this phone.</T>
-          <Button title="Clear pantry" kind="secondary" onPress={confirmClear} />
+          <Button icon={Trash2} title="Clear pantry" kind="secondary" onPress={confirmClear} />
         </Card>
       </ScrollView>
     </SafeAreaView>
@@ -56,7 +73,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 14 },
+  list: { padding: 20, paddingBottom: 140, gap: 14 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   row: {
     flexDirection: 'row',
@@ -65,7 +82,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  prefLabel: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  note: { paddingHorizontal: 4 },
+  note: { flexDirection: 'row', gap: 8, paddingHorizontal: 4 },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 8 },
 });

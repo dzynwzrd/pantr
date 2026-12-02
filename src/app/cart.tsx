@@ -4,8 +4,10 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SwipeRow } from '@/components/swipe-row';
+import { Plus, Share as ShareIcon, SkipForward, TriangleAlert, Trash2 } from 'lucide-react-native';
+
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
-import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
 import { activeConflicts, useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
@@ -84,12 +86,13 @@ export default function CartScreen() {
         rounded
         peek={peekKey}
         peekDelay={peekKey === 'cart-add' ? 2600 : 700}
-        left={inHaul ? { label: 'Skip this haul', color: Colors.ink, onAction: () => skip(item) } : undefined}
+        left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.ink, onAction: () => skip(item) } : undefined}
         right={
           inHaul
             ? undefined
             : {
-                label: item.haul === 'skipped' ? 'Add back' : 'Add to haul',
+                label: item.haul === 'skipped' ? 'Add back' : 'Add',
+                icon: Plus,
                 color: Colors.accent,
                 onAction: () => add(item),
               }
@@ -115,13 +118,17 @@ export default function CartScreen() {
                 : 'AI estimate'}
             </T>
             {status && <Pill tone={item.haul === 'added' ? 'accent' : 'fill'}>{status}</Pill>}
-            {conflicts.length > 0 && <Pill tone="warn">⚠ Conflicts: {conflicts.join(', ')}</Pill>}
+            {conflicts.length > 0 && (
+              <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+                Conflicts: {conflicts.join(', ')}
+              </Pill>
+            )}
             {expanded && (
               <View style={{ gap: 8, marginTop: 6 }}>
                 {inHaul ? (
-                  <Button title="Skip this haul" kind="secondary" onPress={() => skip(item)} />
+                  <Button icon={SkipForward} title="Skip this haul" kind="secondary" onPress={() => skip(item)} />
                 ) : (
-                  <Button title="Add to this haul" onPress={() => add(item)} />
+                  <Button icon={Plus} title="Add to this haul" onPress={() => add(item)} />
                 )}
                 <T variant="small">Wrong tag? Fix it and the restock timing follows.</T>
                 <Segmented
@@ -133,7 +140,7 @@ export default function CartScreen() {
                   onChange={(c) => setCategory(item.id, c)}
                   activeColor={Colors.accent}
                 />
-                <Button title="Remove from pantry" kind="ghost" onPress={() => removeItem(item.id)} />
+                <Button icon={Trash2} title="Remove from pantry" kind="ghost" onPress={() => removeItem(item.id)} />
               </View>
             )}
           </View>
@@ -180,7 +187,7 @@ export default function CartScreen() {
               )}
             </View>
             {mode === 'digital' && staged.length > 0 && (
-              <Button title="Export Cart" onPress={exportCart} />
+              <Button icon={ShareIcon} title="Export Cart" onPress={exportCart} />
             )}
             {later.length > 0 && (
               <>
@@ -221,7 +228,7 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 14 },
+  list: { padding: 20, paddingBottom: 140, gap: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 4 },
   stack: { gap: 10 },

@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Check, CheckCheck, ScanLine, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -10,7 +11,7 @@ import { ItemCard, SkeletonCard } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
 import { SwipeRow } from '@/components/swipe-row';
 import { Button, T } from '@/components/ui';
-import { Colors, Fonts, Shadow, TOP_INSET } from '@/constants/theme';
+import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from '@/lib/sample';
 import { parseReceipt, prepareImage } from '@/lib/scan';
 import { activeConflicts, useStore } from '@/lib/store';
@@ -31,7 +32,10 @@ const STAGE_MS = 2200;
 const SLOW_MS = 14000;
 
 export default function ScanScreen() {
-  const { preferences, addReceipt } = useStore();
+  const { preferences, addReceipt, setScanBusy } = useStore();
+  // The floating scan button navigates here with ?action=camera|upload|sample.
+  // The param is cleared once handled, so picking the same action again still fires.
+  const { action } = useLocalSearchParams<{ action?: string }>();
   const [phase, setPhase] = useState<Phase>('idle');
   const [photo, setPhoto] = useState<string | null>(null);
   const [store, setStore] = useState<string | null>(null);
@@ -69,6 +73,18 @@ export default function ScanScreen() {
     };
   }, [phase, items.length, shown]);
 
+  useEffect(() => {
+    if (!action) return;
+    const run = setTimeout(() => {
+      if (action === 'camera') pick('camera');
+      else if (action === 'upload') pick('library');
+      else if (action === 'sample') trySample();
+      router.setParams({ action: undefined });
+    }, 0);
+    return () => clearTimeout(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action]);
+
   function showResult(result: ParseResult) {
     setStore(result.store);
     setItems(result.items.map((it) => ({ ...it, key: `l${keySeq++}` })));
@@ -97,6 +113,7 @@ export default function ScanScreen() {
     if (!asset) return;
 
     setIsSample(false);
+    setScanBusy(true);
     setPhoto(asset.uri);
     setStage(0);
     setSlow(false);
@@ -109,11 +126,13 @@ export default function ScanScreen() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
       setPhase('error');
+      setScanBusy(false);
     }
   }
 
   function trySample() {
     setIsSample(true);
+    setScanBusy(true);
     setPhoto(null);
     setStage(0);
     setSlow(false);
@@ -171,6 +190,7 @@ export default function ScanScreen() {
   }
 
   function reset() {
+    setScanBusy(false);
     setLast(null);
     setPhase('idle');
     setItems([]);
@@ -243,8 +263,8 @@ export default function ScanScreen() {
               rounded
               peek={done && i === 0 ? 'scan' : undefined}
               peekDelay={500}
-              left={done ? { label: 'Delete', color: '#B4463A', onAction: () => remove(line) } : undefined}
-              right={done ? { label: 'Keep', color: Colors.accent, onAction: () => keep(line) } : undefined}>
+              left={done ? { label: 'Delete', icon: Trash2, color: '#B4463A', onAction: () => remove(line) } : undefined}
+              right={done ? { label: 'Keep', icon: Check, color: Colors.accent, onAction: () => keep(line) } : undefined}>
               <ItemCard
                 item={line}
                 index={0}
@@ -277,7 +297,7 @@ export default function ScanScreen() {
 
         {done && !sorted && (
           <View style={styles.actions}>
-            <Button title={`Keep all ${items.length} remaining`} onPress={keepAll} />
+            <Button icon={CheckCheck} title={`Keep all ${items.length} remaining`} onPress={keepAll} />
             <Button title="Delete the rest" kind="ghost" onPress={deleteAll} />
           </View>
         )}
@@ -292,8 +312,8 @@ export default function ScanScreen() {
                 ? 'Kept items are in your pantry. PanTree stages them in the Cart as they run low.'
                 : 'Nothing was kept from this receipt.'}
             </T>
-            {kept > 0 && <Button title="Go to Cart" onPress={() => { reset(); router.navigate('/cart'); }} />}
-            <Button title="Scan another receipt" kind={kept > 0 ? 'secondary' : 'primary'} onPress={reset} />
+            {kept > 0 && <Button icon={ShoppingCart} title="Go to Cart" onPress={() => { reset(); router.navigate('/cart'); }} />}
+            <Button icon={ScanLine} title="Scan another receipt" kind={kept > 0 ? 'secondary' : 'primary'} onPress={reset} />
           </View>
         )}
       </ScrollView>
@@ -322,7 +342,7 @@ const styles = StyleSheet.create({
   },
   undo: { color: '#9FE3BF', fontFamily: Fonts.semibold },
   actions: { gap: 10 },
-  list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 12 },
+  list: { padding: 20, paddingBottom: 140, gap: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 44, height: 58, borderRadius: 6, borderWidth: 1, borderColor: Colors.border },
   count: { fontFamily: Fonts.medium, fontSize: 15, color: Colors.inkMuted },

@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Card, Pill, Segmented, T } from '@/components/ui';
+import { Clock, TriangleAlert } from 'lucide-react-native';
+
+import { Card, Pill, Segmented, STROKE, T } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { intervalLabel } from '@/lib/predict';
 import { CATEGORY_LABEL, type Category, type ParsedItem } from '@/lib/types';
@@ -27,8 +29,16 @@ export function ItemCard({
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(index * 40)}>
       <Card style={[review && styles.review, conflicts.length > 0 && styles.conflict]}>
-        {review && <Pill tone="warn">⚠ Review needed</Pill>}
-        {conflicts.length > 0 && <Pill tone="warn">⚠ Conflicts: {conflicts.join(', ')}</Pill>}
+        {review && (
+          <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+            Review needed
+          </Pill>
+        )}
+        {conflicts.length > 0 && (
+          <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+            Conflicts: {conflicts.join(', ')}
+          </Pill>
+        )}
         <View style={styles.row}>
           <T variant="label" style={styles.name}>
             {item.name}
@@ -44,7 +54,9 @@ export function ItemCard({
           activeColor={Colors.accent}
         />
         <View style={styles.row}>
-          <Pill tone="fill">Restock in {intervalLabel(item.restockDays)}</Pill>
+          <Pill tone="fill" icon={<Clock size={14} strokeWidth={STROKE} color={Colors.inkMuted} />}>
+            Restock in {intervalLabel(item.restockDays)}
+          </Pill>
           {item.price != null && <T variant="small">${item.price.toFixed(2)}</T>}
         </View>
       </Card>

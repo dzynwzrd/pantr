@@ -6,11 +6,12 @@ import {
   Epilogue_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/epilogue';
-import { NativeTabs } from 'expo-router/native-tabs';
+import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { NAV_TABS, NavButton, ScanFab, useFloatingNavStyle } from '@/components/floating-nav';
 import { Colors } from '@/constants/theme';
 import { StoreProvider } from '@/lib/store';
 
@@ -29,28 +30,25 @@ export default function RootLayout() {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
 
+  const navStyle = useFloatingNavStyle();
+
   if (!loaded && !error) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StoreProvider>
-        <NativeTabs
-          backgroundColor={Colors.surface}
-          indicatorColor={Colors.fill}
-          labelStyle={{ selected: { color: Colors.ink } }}>
-          <NativeTabs.Trigger name="index">
-            <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="house" md="home" />
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="cart">
-            <NativeTabs.Trigger.Label>Cart</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="cart" md="shopping_cart" />
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="profile">
-            <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="person.crop.circle" md="person" />
-          </NativeTabs.Trigger>
-        </NativeTabs>
+        {/* Custom tabs: screens fill the page, a floating icon bar and scan button sit on top. */}
+        <Tabs style={{ flex: 1, backgroundColor: Colors.bg }}>
+          <TabSlot />
+          <TabList style={navStyle}>
+            {NAV_TABS.map((t) => (
+              <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+                <NavButton icon={t.icon} label={t.label} />
+              </TabTrigger>
+            ))}
+          </TabList>
+          <ScanFab />
+        </Tabs>
       </StoreProvider>
     </GestureHandlerRootView>
   );

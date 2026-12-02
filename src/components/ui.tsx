@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,6 +13,10 @@ import {
 import { Colors, Fonts, Radius, Shadow } from '@/constants/theme';
 
 type Variant = 'title' | 'heading' | 'body' | 'label' | 'small';
+
+/** Any Lucide icon. One stroke weight everywhere keeps them consistent. */
+export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+export const STROKE = 1.75;
 
 const textStyles = StyleSheet.create({
   title: { fontFamily: Fonts.extrabold, fontSize: 34, letterSpacing: -1.4, color: Colors.ink },
@@ -33,7 +37,9 @@ export function Button({
   loading,
   disabled,
   style,
+  icon: Icon,
 }: {
+  icon?: IconType;
   title: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'ghost';
@@ -58,7 +64,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={primary ? Colors.onDark : Colors.ink} />
       ) : (
-        <Text style={[styles.btnText, { color: primary ? Colors.onDark : Colors.ink }]}>{title}</Text>
+        <View style={styles.btnInner}>
+          {Icon && <Icon size={20} strokeWidth={STROKE} color={primary ? Colors.onDark : Colors.ink} />}
+          <Text style={[styles.btnText, { color: primary ? Colors.onDark : Colors.ink }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -144,6 +153,7 @@ const styles = StyleSheet.create({
   btnPrimary: { backgroundColor: Colors.ink },
   btnSecondary: { borderWidth: 1, borderColor: 'rgba(23,24,27,0.4)' },
   btnGhost: {},
+  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { fontFamily: Fonts.semibold, fontSize: 17, letterSpacing: -0.3 },
   pill: {
     flexDirection: 'row',

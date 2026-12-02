@@ -6,9 +6,10 @@ import Swipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { STROKE, type IconType } from '@/components/ui';
 import { Fonts, Shadow } from '@/constants/theme';
 
-type Action = { label: string; color: string; onAction: () => void };
+type Action = { label: string; color: string; onAction: () => void; icon?: IconType };
 
 /** Each teaching nudge (by key) runs once per app session. */
 const peeked = new Set<string>();
@@ -116,7 +117,10 @@ function Panel({
         align === 'left' ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' },
         visible,
       ]}>
-      <Text style={styles.label}>{action.label}</Text>
+      <View style={styles.panelInner}>
+        {action.icon && <action.icon size={24} strokeWidth={STROKE} color="#FBFBF8" />}
+        <Text style={styles.label}>{action.label}</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -124,6 +128,7 @@ function Panel({
 const styles = StyleSheet.create({
   panel: { width: 160, justifyContent: 'center', paddingHorizontal: 20 },
   rounded: { borderRadius: 20, overflow: 'hidden' },
+  panelInner: { alignItems: 'center', gap: 6 },
   shadow: { borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: Shadow },
   label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.2 },
 });

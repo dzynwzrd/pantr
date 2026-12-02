@@ -29,6 +29,9 @@ type Store = State & {
   /** Swipe right = "added", swipe left = "skipped", undefined = back to the prediction. */
   setHaul: (id: string, haul: PantryItem['haul']) => void;
   togglePreference: (pref: string) => void;
+  /** True while a receipt is being read or sorted; hides the scan button. */
+  scanBusy: boolean;
+  setScanBusy: (busy: boolean) => void;
   clearPantry: () => void;
 };
 
@@ -42,6 +45,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ pantry: [], preferences: [] });
   const [ready, setReady] = useState(false);
+  const [scanBusy, setScanBusy] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -60,6 +64,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       ready,
+      scanBusy,
+      setScanBusy,
       addReceipt: (items, store, history) =>
         setState((s) => {
           const pantry = [...s.pantry];
@@ -118,7 +124,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })),
       clearPantry: () => setState((s) => ({ ...s, pantry: [] })),
     }),
-    [state, ready]
+    [state, ready, scanBusy]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -2,13 +2,51 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, T } from '@/components/ui';
-import { Colors, Fonts, Shadow, TOP_INSET } from '@/constants/theme';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Camera,
+  Carrot,
+  CircleCheck,
+  Clock,
+  Image as ImageIcon,
+  LayoutGrid,
+  Package,
+  Receipt,
+  RefreshCw,
+  Sparkles,
+  SprayCan,
+} from 'lucide-react-native';
+import type { ReactNode } from 'react';
+
+import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
+import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
 import { useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category } from '@/lib/types';
 
 const DAY = 24 * 60 * 60 * 1000;
+
+const STEPS: { title: string; body: string; icon: IconType }[] = [
+  { title: 'Snap a receipt', body: 'A photo of the paper one, or a screenshot of an online cart.', icon: Camera },
+  { title: 'Sort the items', body: 'Swipe right to keep, left to delete.', icon: ArrowLeftRight },
+  { title: 'Restock on time', body: 'PanTree learns how fast you use things and stages your next haul.', icon: RefreshCw },
+];
+
+const CATEGORY_ICONS: Record<Category, IconType> = {
+  perishable: Carrot,
+  pantry: Package,
+  household: SprayCan,
+};
+
+function SectionTitle({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
+  return (
+    <View style={styles.sectionRow}>
+      <Icon size={16} strokeWidth={STROKE} color={Colors.inkMuted} />
+      <T style={styles.section}>{children}</T>
+    </View>
+  );
+}
 
 function relativeDay(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / DAY);
@@ -67,14 +105,10 @@ export function Home({
         {pantry.length === 0 ? (
           <Card style={{ gap: 16, padding: 20 }}>
             <T variant="heading">Your pantry, without the typing</T>
-            {[
-              ['Snap a receipt', 'A photo of the paper one, or a screenshot of an online cart.'],
-              ['Sort the items', 'Swipe right to keep, left to delete.'],
-              ['Restock on time', 'PanTree learns how fast you use things and stages your next haul.'],
-            ].map(([title, body], i) => (
+            {STEPS.map(({ title, body, icon: Icon }) => (
               <View key={title} style={styles.step}>
                 <View style={styles.stepNum}>
-                  <T style={styles.stepNumText}>{i + 1}</T>
+                  <Icon size={18} strokeWidth={STROKE} color={Colors.accent} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="label">{title}</T>
@@ -91,6 +125,9 @@ export function Home({
               style={({ pressed }) => [styles.status, pressed && { opacity: 0.9 }]}>
               {low.length > 0 ? (
                 <>
+                  <View style={styles.statusIcon}>
+                    <Clock size={20} strokeWidth={STROKE} color={Colors.onDark} />
+                  </View>
                   <View style={styles.statusTop}>
                     <T style={styles.bigNum}>{low.length}</T>
                     <T style={styles.statusLabel}>
@@ -112,18 +149,22 @@ export function Home({
                 </>
               ) : (
                 <View style={{ gap: 4 }}>
+                  <CircleCheck size={24} strokeWidth={STROKE} color={Colors.onDark} />
                   <T style={[styles.statusLabel, { fontFamily: Fonts.bold, fontSize: 22 }]}>
                     You’re stocked
                   </T>
                   <T style={styles.statusSub}>Nothing runs out in the next {RESTOCK_WINDOW_DAYS} days.</T>
                 </View>
               )}
-              <T style={styles.statusLink}>Open cart →</T>
+              <View style={styles.statusLinkRow}>
+                <T style={styles.statusLink}>Open cart</T>
+                <ArrowRight size={16} strokeWidth={2} color={Colors.onDark} />
+              </View>
             </Pressable>
 
             {soon.length > 0 && (
               <View style={{ gap: 8 }}>
-                <T style={styles.section}>Running out soon</T>
+                <SectionTitle icon={Clock}>Running out soon</SectionTitle>
                 <Card style={{ padding: 0, gap: 0 }}>
                   {soon.map(({ item, p }, i) => (
                     <View key={item.id} style={[styles.soonRow, i > 0 && styles.divider]}>
@@ -138,22 +179,29 @@ export function Home({
             )}
 
             <View style={{ gap: 8 }}>
-              <T style={styles.section}>Pantry at a glance</T>
+              <SectionTitle icon={LayoutGrid}>Pantry at a glance</SectionTitle>
               <View style={styles.tiles}>
-                {counts.map(({ category, count }) => (
+                {counts.map(({ category, count }) => {
+                  const Icon = CATEGORY_ICONS[category];
+                  return (
                   <View key={category} style={styles.tile}>
+                    <Icon size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
                     <T style={styles.tileNum}>{count}</T>
                     <T variant="small">{CATEGORY_LABEL[category]}</T>
                   </View>
-                ))}
+                  );
+                })}
               </View>
             </View>
 
             {lastDate && (
-              <T variant="small">
-                Last scan: {lastStore ? `${lastStore}, ` : ''}
-                {relativeDay(lastDate)} · {lastItems.length} {lastItems.length === 1 ? 'item' : 'items'}
-              </T>
+              <View style={styles.lastScan}>
+                <Receipt size={16} strokeWidth={STROKE} color={Colors.inkMuted} />
+                <T variant="small">
+                  Last scan: {lastStore ? `${lastStore}, ` : ''}
+                  {relativeDay(lastDate)} · {lastItems.length} {lastItems.length === 1 ? 'item' : 'items'}
+                </T>
+              </View>
             )}
           </>
         )}
@@ -164,11 +212,14 @@ export function Home({
           </View>
         )}
 
-        <View style={{ gap: 10, marginTop: 4 }}>
-          <Button title="Scan a receipt" onPress={onCamera} />
-          <Button title="Upload a screenshot" kind="secondary" onPress={onUpload} />
-          <Button title="Try a sample receipt" kind="ghost" onPress={onSample} />
-        </View>
+        {/* After the first scan, the floating scan button is the way in. */}
+        {pantry.length === 0 && (
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <Button icon={Camera} title="Scan your first receipt" onPress={onCamera} />
+            <Button icon={ImageIcon} title="Upload a screenshot" kind="secondary" onPress={onUpload} />
+            <Button icon={Sparkles} title="Try a sample receipt" kind="ghost" onPress={onSample} />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -176,17 +227,16 @@ export function Home({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 18 },
+  list: { padding: 20, paddingBottom: 140, gap: 18 },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   stepNum: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumText: { fontFamily: Fonts.bold, color: Colors.accent, fontSize: 15 },
   status: {
     backgroundColor: Colors.accent,
     borderRadius: 24,
@@ -214,6 +264,17 @@ const styles = StyleSheet.create({
   },
   chipText: { color: Colors.onDark, fontSize: 14 },
   statusLink: { fontFamily: Fonts.semibold, color: Colors.onDark, fontSize: 15 },
+  statusLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(243,242,238,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lastScan: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted },
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
@@ -223,7 +284,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: 18,
     padding: 14,
-    gap: 2,
+    gap: 4,
     boxShadow: Shadow,
   },
   tileNum: { fontFamily: Fonts.bold, fontSize: 26, letterSpacing: -1, color: Colors.ink, fontVariant: ['tabular-nums'] },
