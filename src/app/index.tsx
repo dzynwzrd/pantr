@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Home } from '@/components/home';
 import { ItemCard, SkeletonCard } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
 import { SwipeRow } from '@/components/swipe-row';
@@ -178,42 +179,15 @@ export default function ScanScreen() {
     setError('');
   }
 
-  // ----- Idle: one input, nothing to type -----
+  // ----- Home: pantry status, then the scan buttons -----
   if (phase === 'idle' || phase === 'error') {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <View style={styles.idle}>
-          <View style={styles.header}>
-            <T variant="title">PanTree</T>
-          </View>
-          <View style={styles.center}>
-            <View style={styles.ring}>
-              <View style={styles.receiptGlyph}>
-                <View style={[styles.line, { opacity: 0.4 }]} />
-                <View style={[styles.line, { opacity: 0.25 }]} />
-                <View style={[styles.line, { opacity: 0.25 }]} />
-                <View style={[styles.line, { width: 22, opacity: 0.4 }]} />
-              </View>
-            </View>
-            <T variant="heading" style={{ textAlign: 'center' }}>
-              Drop in a receipt
-            </T>
-            <T variant="small" style={{ textAlign: 'center', maxWidth: 260 }}>
-              Photo or screenshot. PanTree reads the rest.
-            </T>
-            {phase === 'error' && (
-              <View style={styles.errorBox}>
-                <T style={{ color: Colors.warnInk }}>{error}</T>
-              </View>
-            )}
-          </View>
-          <View style={styles.actions}>
-            <Button title="Upload Receipt" onPress={() => pick('library')} />
-            <Button title="Take a photo" kind="secondary" onPress={() => pick('camera')} />
-            <Button title="Try a sample receipt" kind="ghost" onPress={trySample} />
-          </View>
-        </View>
-      </SafeAreaView>
+      <Home
+        error={phase === 'error' ? error : undefined}
+        onUpload={() => pick('library')}
+        onCamera={() => pick('camera')}
+        onSample={trySample}
+      />
     );
   }
 
@@ -347,37 +321,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   undo: { color: '#9FE3BF', fontFamily: Fonts.semibold },
-  idle: { flex: 1, padding: 24, paddingTop: 24 + TOP_INSET, paddingBottom: 110, justifyContent: 'space-between' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  center: { alignItems: 'center', gap: 14 },
-  ring: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(23,24,27,0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  receiptGlyph: {
-    width: 58,
-    height: 78,
-    borderWidth: 2,
-    borderColor: 'rgba(23,24,27,0.5)',
-    borderRadius: 6,
-    padding: 12,
-    gap: 8,
-  },
-  line: { height: 3, backgroundColor: Colors.ink },
   actions: { gap: 10 },
-  errorBox: {
-    backgroundColor: Colors.warnBg,
-    borderRadius: 14,
-    padding: 12,
-    maxWidth: 320,
-  },
   list: { padding: 20, paddingTop: 20 + TOP_INSET, paddingBottom: 140, gap: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 44, height: 58, borderRadius: 6, borderWidth: 1, borderColor: Colors.border },

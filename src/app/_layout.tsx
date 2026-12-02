@@ -39,8 +39,8 @@ export default function RootLayout() {
           indicatorColor={Colors.fill}
           labelStyle={{ selected: { color: Colors.ink } }}>
           <NativeTabs.Trigger name="index">
-            <NativeTabs.Trigger.Label>Scan</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="doc.text.viewfinder" md="receipt_long" />
+            <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon sf="house" md="home" />
           </NativeTabs.Trigger>
           <NativeTabs.Trigger name="cart">
             <NativeTabs.Trigger.Label>Cart</NativeTabs.Trigger.Label>
