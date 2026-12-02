@@ -11,6 +11,12 @@ import { Fonts, Shadow } from '@/constants/theme';
 
 type Action = { label: string; color: string; onAction: () => void; icon?: IconType };
 
+/**
+ * How far a card slides to reveal its action (and how far the teaching peek goes).
+ * Kept short so the card never travels far enough to lose its rounded shape.
+ */
+const PANEL_WIDTH = 96;
+
 /** Each teaching nudge (by key) runs once per app session. */
 const peeked = new Set<string>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -77,8 +83,8 @@ export function SwipeRow({
       ref={ref}
       friction={1.6}
       containerStyle={rounded ? styles.rounded : undefined}
-      leftThreshold={90}
-      rightThreshold={90}
+      leftThreshold={PANEL_WIDTH * 0.66}
+      rightThreshold={PANEL_WIDTH * 0.66}
       overshootLeft={false}
       overshootRight={false}
       // Swiping right reveals the panel on the left edge, and vice versa.
@@ -118,7 +124,7 @@ function Panel({
         visible,
       ]}>
       <View style={styles.panelInner}>
-        {action.icon && <action.icon size={24} strokeWidth={STROKE} color="#FBFBF8" />}
+        {action.icon && <action.icon size={22} strokeWidth={STROKE} color="#FBFBF8" />}
         <Text style={styles.label}>{action.label}</Text>
       </View>
     </Animated.View>
@@ -126,9 +132,9 @@ function Panel({
 }
 
 const styles = StyleSheet.create({
-  panel: { width: 160, justifyContent: 'center', paddingHorizontal: 20 },
+  panel: { width: PANEL_WIDTH, justifyContent: 'center', paddingHorizontal: 12 },
   rounded: { borderRadius: 20, overflow: 'hidden' },
-  panelInner: { alignItems: 'center', gap: 6 },
+  panelInner: { width: PANEL_WIDTH - 24, alignItems: 'center', gap: 4 },
   shadow: { borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: Shadow },
-  label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.2 },
+  label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.2, textAlign: 'center' },
 });

@@ -39,7 +39,8 @@ export default function RootLayout() {
       <StoreProvider>
         {/* Custom tabs: screens fill the page, a floating icon bar and scan button sit on top. */}
         <Tabs style={{ flex: 1, backgroundColor: Colors.bg }}>
-          <TabSlot />
+          {/* minHeight: 0 keeps each screen at screen height so its ScrollView can scroll. */}
+          <TabSlot style={{ flex: 1, minHeight: 0 }} />
           <TabList style={navStyle}>
             {NAV_TABS.map((t) => (
               <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
