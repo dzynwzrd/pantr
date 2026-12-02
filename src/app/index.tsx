@@ -5,6 +5,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ItemCard, SkeletonCard } from '@/components/item-card';
+import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
 import { Button, T } from '@/components/ui';
 import { Colors, Fonts, TOP_INSET } from '@/constants/theme';
 import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from '@/lib/sample';
@@ -16,6 +17,10 @@ type Phase = 'idle' | 'reading' | 'review' | 'error';
 
 /** How fast parsed cards land one after another (staggered loading). */
 const REVEAL_MS = 380;
+/** How long each status line shows while the AI reads. */
+const STAGE_MS = 2200;
+/** After this long, reassure the user that a long receipt is still working. */
+const SLOW_MS = 14000;
 
 export default function ScanScreen() {
   const { preferences, addReceipt } = useStore();
@@ -26,7 +31,23 @@ export default function ScanScreen() {
   const [shown, setShown] = useState(0);
   const [error, setError] = useState('');
   const [isSample, setIsSample] = useState(false);
+  const [stage, setStage] = useState(0);
+  const [slow, setSlow] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // While the AI reads, step through the stages; hold on the last one.
+  useEffect(() => {
+    if (phase !== 'reading') return;
+    const step = setInterval(
+      () => setStage((s) => Math.min(s + 1, READING_STAGES.length - 1)),
+      STAGE_MS
+    );
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => {
+      clearInterval(step);
+      clearTimeout(slowTimer);
+    };
+  }, [phase]);
 
   // Reveal parsed cards one at a time, newest on top of the skeletons.
   useEffect(() => {
@@ -63,6 +84,8 @@ export default function ScanScreen() {
 
     setIsSample(false);
     setPhoto(asset.uri);
+    setStage(0);
+    setSlow(false);
     setPhase('reading');
     try {
       const image = await prepareImage(asset.uri, asset.width);
@@ -78,8 +101,10 @@ export default function ScanScreen() {
   function trySample() {
     setIsSample(true);
     setPhoto(null);
+    setStage(0);
+    setSlow(false);
     setPhase('reading');
-    setTimeout(() => showResult(SAMPLE_RECEIPT), 1400);
+    setTimeout(() => showResult(SAMPLE_RECEIPT), 7500);
   }
 
   function setCategory(i: number, category: Category) {
@@ -143,9 +168,15 @@ export default function ScanScreen() {
   const visible = items.slice(0, shown);
   const done = phase === 'review' && shown >= items.length;
   const total = items.length || 0;
-  const progress = phase === 'reading' ? 0.08 : total ? shown / total : 0;
+  // While reading, the bar creeps forward with each stage; then it tracks cards landing.
+  const progress =
+    phase === 'reading'
+      ? ((stage + 1) / (READING_STAGES.length + 1)) * 0.6
+      : total
+        ? shown / total
+        : 0;
   const reviewCount = items.filter((i) => i.confidence === 'low').length;
-  const skeletons = phase === 'reading' ? 3 : Math.min(2, total - shown);
+  const skeletons = phase === 'reading' ? 2 : Math.min(2, total - shown);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -173,6 +204,8 @@ export default function ScanScreen() {
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${Math.max(progress, 0.04) * 100}%` }]} />
         </View>
+
+        {phase === 'reading' && <ReadingStatus stage={stage} slow={slow} />}
 
         {visible.map((it, i) => (
           <ItemCard
