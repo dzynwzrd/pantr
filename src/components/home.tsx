@@ -56,6 +56,22 @@ function relativeDay(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+function greeting(now: Date, name?: string) {
+  const h = now.getHours();
+  const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const n = name?.trim();
+  if (part === 'Up late') return n ? `Up late, ${n}?` : 'Up late?';
+  return n ? `${part}, ${n}` : part;
+}
+
+function dayLabel(date: Date, now: Date) {
+  const days = Math.round((date.getTime() - now.getTime()) / DAY);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days < 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 /** The home screen: what's going on with your groceries, then the scan buttons. */
 export function Home({
   error,
@@ -68,7 +84,8 @@ export function Home({
   onCamera: () => void;
   onSample: () => void;
 }) {
-  const { pantry } = useStore();
+  const { pantry, name } = useStore();
+  const now = new Date();
   const today = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'short',
@@ -88,6 +105,17 @@ export function Home({
     count: pantry.filter((p) => p.category === c).length,
   }));
 
+  // One plain sentence that answers "do I need to shop?"
+  const firstOut = predicted.find(({ item }) => item.haul !== 'skipped')?.p.runOut;
+  const statusLine =
+    pantry.length === 0
+      ? 'Let’s get your pantry set up.'
+      : low.length > 0
+        ? `${low.length} ${low.length === 1 ? 'thing is' : 'things are'} running low. Shop by ${dayLabel(low[0].p.runOut, now)}.`
+        : firstOut
+          ? `You’re stocked until ${dayLabel(firstOut, now)}.`
+          : 'You’re stocked.';
+
   // The most recent purchase date, and what was bought that day.
   const lastDate = pantry.flatMap((p) => p.purchases).sort().at(-1);
   const lastDay = lastDate?.slice(0, 10);
@@ -97,9 +125,12 @@ export function Home({
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list}>
-        <View style={{ gap: 2 }}>
+        <View style={{ gap: 4 }}>
           <T variant="small">{today}</T>
-          <T variant="title">PanTree</T>
+          <T variant="title" style={styles.greeting}>
+            {greeting(now, name)}
+          </T>
+          <T style={styles.statusLine}>{statusLine}</T>
         </View>
 
         {pantry.length === 0 ? (
@@ -228,6 +259,8 @@ export function Home({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 140, gap: 18 },
+  greeting: { fontSize: 30, lineHeight: 34, letterSpacing: -1.2 },
+  statusLine: { fontFamily: Fonts.regular, fontSize: 17, lineHeight: 23, color: Colors.inkSoft, letterSpacing: -0.3 },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   stepNum: {
     width: 36,

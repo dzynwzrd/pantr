@@ -1,10 +1,10 @@
-import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Droplet, Leaf, Lock, MilkOff, Nut, Trash2, WheatOff } from 'lucide-react-native';
 
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
 
 const PREF_ICONS: Record<string, IconType> = {
@@ -16,7 +16,7 @@ const PREF_ICONS: Record<string, IconType> = {
 };
 
 export default function ProfileScreen() {
-  const { preferences, togglePreference, clearPantry, pantry } = useStore();
+  const { preferences, togglePreference, clearPantry, pantry, name, setName } = useStore();
 
   function confirmClear() {
     Alert.alert('Clear pantry?', 'This removes every item and its purchase history.', [
@@ -29,6 +29,21 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list}>
         <T variant="title">Account</T>
+
+        <View style={{ gap: 8 }}>
+          <T variant="label">Your name</T>
+          <TextInput
+            value={name ?? ''}
+            onChangeText={setName}
+            placeholder="So PanTree can greet you"
+            placeholderTextColor={Colors.inkMuted}
+            autoCapitalize="words"
+            autoComplete="given-name"
+            returnKeyType="done"
+            style={styles.input}
+            accessibilityLabel="Your name"
+          />
+        </View>
 
         <View style={styles.sectionHead}>
           <T variant="label">Dietary preferences</T>
@@ -81,6 +96,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  input: {
+    backgroundColor: Colors.card,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontFamily: Fonts.regular,
+    fontSize: 16,
+    color: Colors.ink,
+    boxShadow: Shadow,
   },
   prefLabel: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },

@@ -14,6 +14,8 @@ export const PREFERENCE_OPTIONS = [
 type State = {
   pantry: PantryItem[];
   preferences: string[];
+  /** What the home greeting calls you. Optional. */
+  name?: string;
 };
 
 type Store = State & {
@@ -29,6 +31,7 @@ type Store = State & {
   /** Swipe right = "added", swipe left = "skipped", undefined = back to the prediction. */
   setHaul: (id: string, haul: PantryItem['haul']) => void;
   togglePreference: (pref: string) => void;
+  setName: (name: string) => void;
   /** True while a receipt is being read or sorted; hides the scan button. */
   scanBusy: boolean;
   setScanBusy: (busy: boolean) => void;
@@ -115,6 +118,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           pantry: s.pantry.map((p) => (p.id === id ? { ...p, haul } : p)),
         })),
+      setName: (name) => setState((s) => ({ ...s, name })),
       togglePreference: (pref) =>
         setState((s) => ({
           ...s,
