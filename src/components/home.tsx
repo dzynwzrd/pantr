@@ -8,6 +8,10 @@ import {
   ArrowRight,
   Camera,
   CalendarDays,
+  Carrot,
+  LayoutGrid,
+  Package,
+  SprayCan,
   CircleCheck,
   Hourglass,
   Image as ImageIcon,
@@ -21,7 +25,13 @@ import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { predict, RESTOCK_WINDOW_DAYS, type Prediction } from '@/lib/predict';
 import { useStore } from '@/lib/store';
-import type { PantryItem } from '@/lib/types';
+import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
+
+const CATEGORY_ICONS: Record<Category, IconType> = {
+  perishable: Carrot,
+  pantry: Package,
+  household: SprayCan,
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -89,14 +99,17 @@ function NextTrip({ low, firstOut, now }: { low: Row[]; firstOut?: Date; now: Da
             <CircleCheck size={20} strokeWidth={STROKE} color={Colors.onDark} />
           )}
         </View>
-        <T style={styles.tripEyebrow}>Next trip</T>
+        <T style={styles.tripEyebrow}>
+          Next trip
+        </T>
       </View>
 
       {low.length > 0 && due ? (
         <>
-          <T style={styles.tripTitle}>
-            {dayLabel(due, now) === 'today' ? 'Shop today' : `Shop by ${dayLabel(due, now)}`}
-          </T>
+          <View style={styles.bigRow}>
+            <T style={styles.bigNum}>{low.length}</T>
+            <T style={styles.bigLabel}>{low.length === 1 ? 'item' : 'items'} running low</T>
+          </View>
           <View style={styles.chips}>
             {low.slice(0, 5).map(({ item }) => (
               <View key={item.id} style={styles.chip}>
@@ -229,7 +242,9 @@ export function Home({
     pantry.length === 0
       ? 'Let’s get your pantry set up.'
       : low.length > 0
-        ? `${low.length} ${low.length === 1 ? 'thing is' : 'things are'} running low.`
+        ? dayLabel(low[0].p.runOut, now) === 'today'
+          ? 'Time for a grocery run today.'
+          : `Shop by ${dayLabel(low[0].p.runOut, now)} to stay stocked.`
         : firstOut
           ? `You’re stocked until ${dayLabel(firstOut, now)}.`
           : 'You’re stocked.';
@@ -286,6 +301,22 @@ export function Home({
                 </Card>
               </View>
             )}
+
+            <View style={{ gap: 8 }}>
+              <SectionTitle icon={LayoutGrid}>Pantry at a glance</SectionTitle>
+              <View style={styles.tiles}>
+                {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => {
+                  const Icon = CATEGORY_ICONS[c];
+                  return (
+                    <View key={c} style={styles.tile}>
+                      <Icon size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
+                      <T style={styles.tileNum}>{pantry.filter((p) => p.category === c).length}</T>
+                      <T variant="small">{CATEGORY_LABEL[c]}</T>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
 
             {lastDate && (
               <View style={styles.lastScan}>
@@ -349,6 +380,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tripEyebrow: { fontFamily: Fonts.semibold, fontSize: 14, color: 'rgba(243,242,238,0.8)' },
+  bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  bigNum: {
+    fontFamily: Fonts.extrabold,
+    fontSize: 56,
+    lineHeight: 58,
+    letterSpacing: -2.5,
+    color: Colors.onDark,
+    fontVariant: ['tabular-nums'],
+  },
+  bigLabel: { fontFamily: Fonts.semibold, fontSize: 18, color: Colors.onDark, letterSpacing: -0.4 },
+  tiles: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, backgroundColor: Colors.card, borderRadius: 18, padding: 14, gap: 4, boxShadow: Shadow },
+  tileNum: { fontFamily: Fonts.bold, fontSize: 26, letterSpacing: -1, color: Colors.ink, fontVariant: ['tabular-nums'] },
   tripTitle: { fontFamily: Fonts.bold, fontSize: 26, lineHeight: 30, letterSpacing: -1, color: Colors.onDark },
   tripSub: { color: 'rgba(243,242,238,0.8)' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
