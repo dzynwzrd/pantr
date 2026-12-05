@@ -20,7 +20,7 @@ import {
 
 import { CATEGORY_ICONS } from '@/components/category-icons';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
-import { Colors, Fonts, Shadow } from '@/constants/theme';
+import { Caps, Colors, Fonts, Shadow } from '@/constants/theme';
 import { predict, RESTOCK_WINDOW_DAYS, type Prediction } from '@/lib/predict';
 import { useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
@@ -87,9 +87,9 @@ function NextTrip({ low, firstOut, now }: { low: Row[]; firstOut?: Date; now: Da
       <View style={styles.tripHead}>
         <View style={styles.tripIcon}>
           {low.length > 0 ? (
-            <ShoppingBasket size={20} strokeWidth={STROKE} color={Colors.onDark} />
+            <ShoppingBasket size={20} strokeWidth={STROKE} color={Colors.onHero} />
           ) : (
-            <CircleCheck size={20} strokeWidth={STROKE} color={Colors.onDark} />
+            <CircleCheck size={20} strokeWidth={STROKE} color={Colors.onHero} />
           )}
         </View>
         <T style={styles.tripEyebrow}>
@@ -129,7 +129,7 @@ function NextTrip({ low, firstOut, now }: { low: Row[]; firstOut?: Date; now: Da
 
       <View style={styles.tripLink}>
         <T style={styles.tripLinkText}>Open cart</T>
-        <ArrowRight size={16} strokeWidth={2} color={Colors.onDark} />
+        <ArrowRight size={18} strokeWidth={2} color={Colors.onHero} />
       </View>
     </Pressable>
   );
@@ -165,13 +165,13 @@ function WeekStrip({ rows, now }: { rows: Row[]; now: Date }) {
                 accessibilityState={{ selected: on }}
                 onPress={() => setPicked(i)}
                 style={[styles.day, on && styles.dayOn]}>
-                <T style={[styles.dayInitial, on && { color: Colors.onDark }]}>
+                <T style={[styles.dayInitial, on && { color: Colors.onPrimary }]}>
                   {date.toLocaleDateString('en-US', { weekday: 'narrow' })}
                 </T>
-                <T style={[styles.dayNum, on && { color: Colors.onDark }]}>{date.getDate()}</T>
+                <T style={[styles.dayNum, on && { color: Colors.onPrimary }]}>{date.getDate()}</T>
                 <View style={styles.dots}>
                   {items.slice(0, 3).map(({ item }) => (
-                    <View key={item.id} style={[styles.dot, on && { backgroundColor: '#9FE3BF' }]} />
+                    <View key={item.id} style={[styles.dot, on && { backgroundColor: Colors.lime }]} />
                   ))}
                 </View>
               </Pressable>
@@ -252,7 +252,7 @@ export function Home({
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list}>
         <View style={{ gap: 4 }}>
-          <T variant="small">{today}</T>
+          <T variant="section">{today}</T>
           <T variant="title" style={styles.greeting}>
             {greeting(now, name)}
           </T>
@@ -265,7 +265,7 @@ export function Home({
             {STEPS.map(({ title, body, icon: Icon }) => (
               <View key={title} style={styles.step}>
                 <View style={styles.stepNum}>
-                  <Icon size={18} strokeWidth={STROKE} color={Colors.accent} />
+                  <Icon size={18} strokeWidth={STROKE} color={Colors.ink} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="label">{title}</T>
@@ -345,19 +345,19 @@ export function Home({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 140, gap: 18 },
-  greeting: { fontSize: 30, lineHeight: 34, letterSpacing: -1.2 },
-  statusLine: { fontFamily: Fonts.regular, fontSize: 17, lineHeight: 23, color: Colors.inkSoft, letterSpacing: -0.3 },
+  greeting: { fontFamily: Fonts.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
+  statusLine: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 24, color: Colors.inkSoft },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   stepNum: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.accentSoft,
+    backgroundColor: Colors.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   trip: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.hero,
     borderRadius: 24,
     padding: 20,
     gap: 12,
@@ -368,47 +368,56 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(243,242,238,0.16)',
+    backgroundColor: 'rgba(242,242,240,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tripEyebrow: { fontFamily: Fonts.semibold, fontSize: 14, color: 'rgba(243,242,238,0.8)' },
+  tripEyebrow: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: 'rgba(242,242,240,0.75)', ...Caps },
   bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   bigNum: {
-    fontFamily: Fonts.extrabold,
-    fontSize: 56,
-    lineHeight: 58,
-    letterSpacing: -2.5,
-    color: Colors.onDark,
+    fontFamily: Fonts.display,
+    fontSize: 80,
+    lineHeight: 80,
+    letterSpacing: -2.4,
+    color: Colors.lime,
     fontVariant: ['tabular-nums'],
   },
-  bigLabel: { fontFamily: Fonts.semibold, fontSize: 18, color: Colors.onDark, letterSpacing: -0.4 },
+  bigLabel: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 22, color: Colors.onHero },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, backgroundColor: Colors.card, borderRadius: 18, padding: 14, gap: 4, boxShadow: Shadow },
-  tileNum: { fontFamily: Fonts.bold, fontSize: 26, letterSpacing: -1, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  tripTitle: { fontFamily: Fonts.bold, fontSize: 26, lineHeight: 30, letterSpacing: -1, color: Colors.onDark },
-  tripSub: { color: 'rgba(243,242,238,0.8)' },
+  tileNum: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  tripTitle: { fontFamily: Fonts.displaySemi, fontSize: 26, lineHeight: 30, letterSpacing: -0.4, color: Colors.onHero },
+  tripSub: { color: 'rgba(242,242,240,0.8)' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    backgroundColor: 'rgba(243,242,238,0.16)',
+    backgroundColor: 'rgba(242,242,240,0.14)',
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
-  chipText: { color: Colors.onDark, fontSize: 14 },
-  tripLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  tripLinkText: { fontFamily: Fonts.semibold, color: Colors.onDark, fontSize: 15 },
+  chipText: { color: Colors.onHero, fontFamily: Fonts.medium, fontSize: 14 },
+  tripLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingTop: 16,
+    paddingBottom: 4,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(242,242,240,0.16)',
+  },
+  tripLinkText: { fontFamily: Fonts.bold, color: Colors.onHero, fontSize: 16, lineHeight: 20 },
   week: { flexDirection: 'row', gap: 4 },
   day: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: 16 },
-  dayOn: { backgroundColor: Colors.ink },
+  dayOn: { backgroundColor: Colors.primary },
   dayInitial: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.inkMuted },
-  dayNum: { fontFamily: Fonts.semibold, fontSize: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  dayNum: { fontFamily: Fonts.bold, fontSize: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center', marginTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.accent },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.ink },
   dayDetail: { paddingHorizontal: 8, paddingBottom: 6 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lastScan: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted },
+  section: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: Colors.inkMuted, ...Caps },
   soonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
   errorBox: { backgroundColor: Colors.warnBg, borderRadius: 14, padding: 12 },

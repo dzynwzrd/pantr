@@ -13,9 +13,10 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { STROKE, type IconType } from '@/components/ui';
-import { Fonts, Shadow } from '@/constants/theme';
+import { Caps, Colors, Fonts, Radius, Shadow, ShadowRaised } from '@/constants/theme';
 
-type Action = { label: string; color: string; onAction: () => void; icon?: IconType };
+/** `ink` is the label and icon colour on the panel (defaults to white, for danger). */
+type Action = { label: string; color: string; onAction: () => void; icon?: IconType; ink?: string };
 
 /**
  * How far a card can slide, both ways, and how far the teaching peek goes.
@@ -131,8 +132,8 @@ function Panel({ action, side, x }: { action: Action; side: 'left' | 'right'; x:
         style,
       ]}>
       <View style={styles.panelInner}>
-        {action.icon && <action.icon size={22} strokeWidth={STROKE} color="#FBFBF8" />}
-        <Text style={styles.label}>{action.label}</Text>
+        {action.icon && <action.icon size={22} strokeWidth={STROKE} color={action.ink ?? Colors.onDanger} />}
+        <Text style={[styles.label, { color: action.ink ?? Colors.onDanger }]}>{action.label}</Text>
       </View>
     </Animated.View>
   );
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   // Panels span the whole row so the colour fills the gap behind the card, edge to edge.
   panel: { position: 'absolute', top: 0, bottom: 0, width: '100%', justifyContent: 'center' },
   panelInner: { width: PANEL_WIDTH, alignItems: 'center', gap: 4 },
-  shadow: { borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: Shadow },
-  raised: { boxShadow: '0 16px 40px rgba(23,24,27,0.16)', transform: [{ scale: 1.02 }], zIndex: 2 },
-  label: { color: '#FBFBF8', fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.2, textAlign: 'center' },
+  shadow: { borderRadius: Radius.lg, backgroundColor: Colors.card, boxShadow: Shadow },
+  raised: { boxShadow: ShadowRaised, transform: [{ scale: 1.02 }], zIndex: 2 },
+  label: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 16, textAlign: 'center', ...Caps },
 });

@@ -3,8 +3,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Clock, TriangleAlert } from 'lucide-react-native';
 
-import { Card, Pill, Segmented, STROKE, T } from '@/components/ui';
-import { Colors } from '@/constants/theme';
+import { Card, Pill, Segmented, T } from '@/components/ui';
 import { intervalLabel } from '@/lib/predict';
 import { CATEGORY_LABEL, type Category, type ParsedItem } from '@/lib/types';
 
@@ -28,14 +27,14 @@ export function ItemCard({
   const review = item.confidence === 'low';
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(index * 40)}>
-      <Card style={[review && styles.review, conflicts.length > 0 && styles.conflict]}>
+      <Card>
         {review && (
-          <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+          <Pill tone="warn" icon={TriangleAlert}>
             Review needed
           </Pill>
         )}
         {conflicts.length > 0 && (
-          <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+          <Pill tone="danger" icon={TriangleAlert}>
             Conflicts: {conflicts.join(', ')}
           </Pill>
         )}
@@ -51,10 +50,9 @@ export function ItemCard({
           options={CATEGORY_OPTIONS}
           value={item.category}
           onChange={onCategory}
-          activeColor={Colors.accent}
         />
         <View style={styles.row}>
-          <Pill tone="fill" icon={<Clock size={14} strokeWidth={STROKE} color={Colors.inkMuted} />}>
+          <Pill tone="info" icon={Clock}>
             Restock in {intervalLabel(item.restockDays)}
           </Pill>
           {item.price != null && <T variant="small">${item.price.toFixed(2)}</T>}
@@ -79,13 +77,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1 },
   // Warm tint instead of a border, so flagged cards still stand out.
-  review: { backgroundColor: '#FFF8EA' },
-  conflict: { backgroundColor: '#FFF8EA' },
   skeleton: {
     borderRadius: 20,
-    backgroundColor: 'rgba(23,24,27,0.03)',
+    backgroundColor: 'rgba(13,13,13,0.03)',
     padding: 16,
     gap: 12,
   },
-  bar: { backgroundColor: 'rgba(23,24,27,0.08)', borderRadius: 8 },
+  bar: { backgroundColor: 'rgba(13,13,13,0.08)', borderRadius: 8 },
 });

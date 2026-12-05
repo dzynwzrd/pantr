@@ -9,7 +9,7 @@ import { Plus, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } f
 import { CATEGORY_ICONS } from '@/components/category-icons';
 
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
-import { Colors, Fonts } from '@/constants/theme';
+import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
 import { activeConflicts, useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
@@ -112,14 +112,15 @@ export default function CartScreen() {
         dimmed={anyOpen && !expanded}
         peek={peekKey}
         peekDelay={peekKey === 'cart-add' ? 2600 : 700}
-        left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.ink, onAction: () => skip(item) } : undefined}
+        left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.primary, ink: Colors.onPrimary, onAction: () => skip(item) } : undefined}
         right={
           inHaul
             ? undefined
             : {
                 label: item.haul === 'skipped' ? 'Add back' : 'Add',
                 icon: Plus,
-                color: Colors.accent,
+                color: Colors.lime,
+                ink: Colors.onLime,
                 onAction: () => add(item),
               }
         }>
@@ -143,9 +144,9 @@ export default function CartScreen() {
                 ? `every ${intervalLabel(p.intervalDays)}, learned from ${p.basedOn} buys`
                 : 'AI estimate'}
             </T>
-            {status && <Pill tone={item.haul === 'added' ? 'accent' : 'fill'}>{status}</Pill>}
+            {status && <Pill tone={item.haul === 'added' ? 'success' : 'neutral'}>{status}</Pill>}
             {conflicts.length > 0 && (
-              <Pill tone="warn" icon={<TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />}>
+              <Pill tone="danger" icon={TriangleAlert}>
                 Conflicts: {conflicts.join(', ')}
               </Pill>
             )}
@@ -164,7 +165,6 @@ export default function CartScreen() {
                   }))}
                   value={item.category}
                   onChange={(c) => setCategory(item.id, c)}
-                  activeColor={Colors.accent}
                 />
                 <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => {
                     setOpen(null);
@@ -192,6 +192,7 @@ export default function CartScreen() {
           ]}
           value={mode}
           onChange={setMode}
+          dot
         />
 
         {pantry.length === 0 ? (
@@ -203,7 +204,7 @@ export default function CartScreen() {
           </Card>
         ) : (
           <>
-            <T style={styles.section}>Next haul</T>
+            <T variant="section" style={styles.section}>Next haul</T>
             {staged.length === 0 ? (
               <View style={styles.row}>
                 <T variant="small">You’re stocked for the next {RESTOCK_WINDOW_DAYS} days.</T>
@@ -259,7 +260,7 @@ export default function CartScreen() {
             )}
             {later.length > 0 && (
               <>
-                <T style={styles.section}>Later</T>
+                <T variant="section" style={styles.section}>Later</T>
                 <View style={styles.stack}>
                   {later.map(({ item, p }, i) => (
                     <Row key={item.id} item={item} p={p} inHaul={false} peekKey={i === 0 ? 'cart-add' : undefined} />
@@ -298,12 +299,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 140, gap: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 4 },
+  section: { marginTop: 4 },
   stack: { gap: 10 },
   storeHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  storeName: { flex: 1, fontFamily: Fonts.bold, fontSize: 18, letterSpacing: -0.5, color: Colors.ink },
+  storeName: { flex: 1, fontFamily: Fonts.displaySemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: Colors.ink },
   catHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingLeft: 2 },
-  catName: { fontFamily: Fonts.semibold, fontSize: 13, color: Colors.inkMuted },
+  catName: { fontFamily: Fonts.bold, fontSize: 12, lineHeight: 16, color: Colors.inkMuted, ...Caps },
   row: {
     flexDirection: 'row',
     gap: 12,
@@ -338,5 +339,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   toastText: { flex: 1, color: Colors.onDark },
-  undo: { color: '#9FE3BF', fontFamily: Fonts.semibold },
+  undo: { color: Colors.lime, fontFamily: Fonts.bold },
 });

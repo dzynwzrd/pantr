@@ -62,7 +62,7 @@ export default function ProfileScreen() {
               <Switch
                 value={preferences.includes(pref)}
                 onValueChange={() => togglePreference(pref)}
-                trackColor={{ true: Colors.accent, false: 'rgba(23,24,27,0.15)' }}
+                trackColor={{ true: Colors.accent, false: 'rgba(13,13,13,0.15)' }}
                 accessibilityLabel={pref}
               />
             </View>
@@ -76,7 +76,7 @@ export default function ProfileScreen() {
           </T>
         </View>
 
-        <T style={styles.section}>Data</T>
+        <T variant="section" style={styles.section}>Data</T>
         <Card>
           <T variant="small">{pantry.length} items in your pantry, stored on this phone.</T>
           <Button icon={Trash2} title="Clear pantry" kind="secondary" onPress={confirmClear} />
@@ -110,5 +110,5 @@ const styles = StyleSheet.create({
   prefLabel: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
   note: { flexDirection: 'row', gap: 8, paddingHorizontal: 4 },
-  section: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.inkMuted, marginTop: 8 },
+  section: { marginTop: 8 },
 });

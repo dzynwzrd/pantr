@@ -10,20 +10,22 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Colors, Fonts, Radius, Shadow } from '@/constants/theme';
+import { Caps, Colors, Fonts, Radius, Shadow } from '@/constants/theme';
 
-type Variant = 'title' | 'heading' | 'body' | 'label' | 'small';
+type Variant = 'title' | 'heading' | 'body' | 'label' | 'small' | 'section';
 
 /** Any Lucide icon. One stroke weight everywhere keeps them consistent. */
 export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 export const STROKE = 1.75;
 
+// Type styles from the design system. Fraunces for display, Manrope for the rest.
 const textStyles = StyleSheet.create({
-  title: { fontFamily: Fonts.extrabold, fontSize: 34, letterSpacing: -1.4, color: Colors.ink },
-  heading: { fontFamily: Fonts.bold, fontSize: 20, letterSpacing: -0.6, color: Colors.ink },
-  body: { fontFamily: Fonts.regular, fontSize: 16, letterSpacing: -0.3, color: Colors.ink, lineHeight: 22 },
-  label: { fontFamily: Fonts.semibold, fontSize: 16, letterSpacing: -0.3, color: Colors.ink },
-  small: { fontFamily: Fonts.regular, fontSize: 14, letterSpacing: -0.2, color: Colors.inkMuted },
+  title: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.7, color: Colors.ink },
+  heading: { fontFamily: Fonts.displaySemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: Colors.ink },
+  body: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 24, color: Colors.ink },
+  label: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.ink },
+  small: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: Colors.inkMuted },
+  section: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: Colors.inkMuted, ...Caps },
 });
 
 export function T({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
@@ -51,7 +53,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const primary = kind === 'primary';
-  const ink = primary ? Colors.onDark : danger ? Colors.danger : Colors.ink;
+  const ink = primary ? Colors.onPrimary : danger ? Colors.danger : Colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -61,12 +63,11 @@ export function Button({
         styles.btn,
         primary && styles.btnPrimary,
         kind === 'secondary' && styles.btnSecondary,
-        kind === 'ghost' && styles.btnGhost,
         (pressed || disabled) && { opacity: 0.6 },
         style,
       ]}>
       {loading ? (
-        <ActivityIndicator color={primary ? Colors.onDark : Colors.ink} />
+        <ActivityIndicator color={ink} />
       ) : (
         <View style={styles.btnInner}>
           {Icon && <Icon size={20} strokeWidth={STROKE} color={ink} />}
@@ -77,43 +78,50 @@ export function Button({
   );
 }
 
+export type PillTone = 'neutral' | 'info' | 'success' | 'warn' | 'danger';
+
+const PILL_TONES: Record<PillTone, { bg: string; ink: string }> = {
+  neutral: { bg: Colors.fill, ink: Colors.ink },
+  info: { bg: Colors.infoBg, ink: Colors.infoInk },
+  success: { bg: Colors.successBg, ink: Colors.successInk },
+  warn: { bg: Colors.warnBg, ink: Colors.warnInk },
+  danger: { bg: Colors.dangerBg, ink: Colors.dangerInk },
+};
+
+/** Status tag. Its colour says how urgent it is; brand lime is never a pill colour. */
 export function Pill({
   children,
-  tone = 'outline',
-  icon,
+  tone = 'neutral',
+  icon: Icon,
 }: {
   children: ReactNode;
-  tone?: 'outline' | 'fill' | 'warn' | 'accent';
-  icon?: ReactNode;
+  tone?: PillTone;
+  icon?: IconType;
 }) {
-  const toneStyle = {
-    outline: { borderWidth: 1, borderColor: Colors.borderStrong },
-    fill: { backgroundColor: Colors.fill },
-    warn: { backgroundColor: Colors.warnBg },
-    accent: { borderWidth: 1, borderColor: 'rgba(47,107,79,0.4)' },
-  }[tone];
-  const color = tone === 'warn' ? Colors.warnInk : tone === 'accent' ? Colors.accent : Colors.ink;
+  const t = PILL_TONES[tone];
   return (
-    <View style={[styles.pill, toneStyle]}>
-      {icon}
-      <Text style={[styles.pillText, { color }, tone === 'warn' && { fontFamily: Fonts.semibold }]}>
-        {children}
-      </Text>
+    <View style={[styles.pill, { backgroundColor: t.bg }]}>
+      {Icon && <Icon size={14} strokeWidth={2} color={t.ink} />}
+      <Text style={[styles.pillText, { color: t.ink }]}>{children}</Text>
     </View>
   );
 }
 
-/** Two- or three-way segmented control, used for tag corrections and mode toggles. */
+/**
+ * Two- or three-way segmented control. Options are all caps.
+ * `dot` marks the selected option with the lime dot: use it for screen-level
+ * switches (In-store / Digital), not inside cards.
+ */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
-  activeColor = Colors.ink,
+  dot,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
-  activeColor?: string;
+  dot?: boolean;
 }) {
   return (
     <View style={styles.seg} accessibilityRole="radiogroup">
@@ -123,17 +131,12 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="radio"
+            accessibilityLabel={o.label}
             accessibilityState={{ checked: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segItem, active && { backgroundColor: activeColor }]}>
-            <Text
-              style={[
-                styles.segText,
-                active ? { color: Colors.onDark, fontFamily: Fonts.semibold } : { color: Colors.inkMuted },
-              ]}>
-              {active ? '✓ ' : ''}
-              {o.label}
-            </Text>
+            style={[styles.segItem, active && styles.segItemOn]}>
+            {active && dot && <View style={styles.segDot} />}
+            <Text style={[styles.segText, { color: active ? Colors.onPrimary : Colors.inkMuted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -148,43 +151,50 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 const styles = StyleSheet.create({
   btn: {
     borderRadius: Radius.pill,
-    paddingVertical: 16,
+    paddingVertical: 15,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 54,
+    minHeight: 52,
   },
-  btnPrimary: { backgroundColor: Colors.ink },
-  btnSecondary: { borderWidth: 1, borderColor: 'rgba(23,24,27,0.4)' },
-  btnGhost: {},
+  btnPrimary: { backgroundColor: Colors.primary },
+  btnSecondary: { borderWidth: 1.5, borderColor: Colors.borderStrong },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  btnText: { fontFamily: Fonts.semibold, fontSize: 17, letterSpacing: -0.3 },
+  btnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
     alignSelf: 'flex-start',
   },
-  pillText: { fontFamily: Fonts.regular, fontSize: 13, letterSpacing: -0.2 },
+  pillText: { fontFamily: Fonts.bold, fontSize: 12, lineHeight: 16 },
   seg: {
     flexDirection: 'row',
-    padding: 3,
-    gap: 3,
+    padding: 4,
     borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: Colors.border,
     backgroundColor: Colors.fill,
   },
   segItem: {
     flex: 1,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 36,
     borderRadius: Radius.pill,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  segText: { fontFamily: Fonts.regular, fontSize: 14, letterSpacing: -0.2 },
+  segItemOn: { backgroundColor: Colors.primary },
+  segDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.lime,
+    boxShadow: `0 0 0 1.5px ${Colors.onPrimary}`,
+  },
+  segText: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, ...Caps },
   card: {
     backgroundColor: Colors.card,
     borderRadius: Radius.lg,

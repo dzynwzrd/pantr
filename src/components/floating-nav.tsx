@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, ShadowFab, ShadowFloat } from '@/constants/theme';
 import { useStore } from '@/lib/store';
 
 type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -30,7 +30,7 @@ export function NavButton({
         accessibilityLabel={label}
         accessibilityState={{ selected: isFocused }}
         style={[styles.navBtn, isFocused && styles.navBtnActive]}>
-        <Icon {...ICON} color={isFocused ? Colors.ink : 'rgba(23,24,27,0.45)'} />
+        <Icon {...ICON} color={isFocused ? Colors.ink : Colors.inkMuted} />
         {isFocused && <View style={styles.dot} />}
       </Pressable>
     );
@@ -100,9 +100,9 @@ export function ScanFab() {
         onPress={() => setOpen((o) => !o)}
         style={({ pressed }) => [styles.fab, { bottom: 16 + insets.bottom }, pressed && { transform: [{ scale: 0.96 }] }]}>
         {open ? (
-          <X size={26} strokeWidth={1.75} color={Colors.onDark} />
+          <X size={26} strokeWidth={1.75} color={Colors.onPrimary} />
         ) : (
-          <ScanLine size={26} strokeWidth={1.75} color={Colors.onDark} />
+          <ScanLine size={26} strokeWidth={1.75} color={Colors.onPrimary} />
         )}
       </Pressable>
     </>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 999,
     backgroundColor: 'rgba(251,251,248,0.96)',
-    boxShadow: '0 10px 30px rgba(23,24,27,0.14)',
+    boxShadow: ShadowFloat,
   },
   navBtn: {
     width: 52,
@@ -129,14 +129,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navBtnActive: { backgroundColor: 'rgba(23,24,27,0.06)' },
+  navBtnActive: { backgroundColor: Colors.fill },
   dot: {
     position: 'absolute',
     bottom: 4,
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.lime,
+    boxShadow: `0 0 0 1px ${Colors.ink}`,
   },
   fab: {
     position: 'absolute',
@@ -144,12 +145,12 @@ const styles = StyleSheet.create({
     width: BAR_HEIGHT,
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
-    backgroundColor: Colors.ink,
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 10px 30px rgba(23,24,27,0.25)',
+    boxShadow: ShadowFab,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(23,24,27,0.18)' },
+  backdrop: { flex: 1, backgroundColor: Colors.scrim },
   menu: {
     position: 'absolute',
     right: 20,
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 20,
     backgroundColor: Colors.surface,
-    boxShadow: '0 12px 36px rgba(23,24,27,0.18)',
+    boxShadow: ShadowFloat,
   },
   menuItem: {
     flexDirection: 'row',
@@ -167,5 +168,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
   },
-  menuText: { fontFamily: Fonts.medium, fontSize: 16, color: Colors.ink, letterSpacing: -0.3 },
+  menuText: { fontFamily: Fonts.semibold, fontSize: 16, color: Colors.ink },
 });

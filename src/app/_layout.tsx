@@ -1,11 +1,12 @@
+import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import {
-  Epilogue_400Regular,
-  Epilogue_500Medium,
-  Epilogue_600SemiBold,
-  Epilogue_700Bold,
-  Epilogue_800ExtraBold,
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
   useFonts,
-} from '@expo-google-fonts/epilogue';
+} from '@expo-google-fonts/manrope';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -19,11 +20,13 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    Epilogue_400Regular,
-    Epilogue_500Medium,
-    Epilogue_600SemiBold,
-    Epilogue_700Bold,
-    Epilogue_800ExtraBold,
+    Fraunces_600SemiBold,
+    Fraunces_700Bold,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   useEffect(() => {

@@ -264,7 +264,7 @@ export default function ScanScreen() {
               peek={done && i === 0 ? 'scan' : undefined}
               peekDelay={500}
               left={done ? { label: 'Delete', icon: Trash2, color: Colors.danger, onAction: () => remove(line) } : undefined}
-              right={done ? { label: 'Keep', icon: Check, color: Colors.accent, onAction: () => keep(line) } : undefined}>
+              right={done ? { label: 'Keep', icon: Check, color: Colors.lime, ink: Colors.onLime, onAction: () => keep(line) } : undefined}>
               <ItemCard
                 item={line}
                 index={0}
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  undo: { color: '#9FE3BF', fontFamily: Fonts.semibold },
+  undo: { color: Colors.lime, fontFamily: Fonts.bold },
   actions: { gap: 10 },
   list: { padding: 20, paddingBottom: 140, gap: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
