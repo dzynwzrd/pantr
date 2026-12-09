@@ -422,15 +422,17 @@ export default function ScanScreen() {
 
         {done && !sorted && (
           <View style={styles.actions}>
-            <Button
-              icon={CheckCheck}
-              title={
-                reviewCount && fold
-                  ? `Looks Good · Keep All ${items.length}`
-                  : `Keep All ${items.length} Remaining`
-              }
-              onPress={keepAll}
-            />
+            {!confirmDiscard && (
+              <Button
+                icon={CheckCheck}
+                title={
+                  reviewCount && fold
+                    ? `Looks Good · Keep All ${items.length}`
+                    : `Keep All ${items.length} Remaining`
+                }
+                onPress={keepAll}
+              />
+            )}
             {confirmDiscard ? (
               <View style={styles.confirm}>
                 <T variant="heading">

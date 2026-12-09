@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -8,34 +8,82 @@ import {
   type StyleProp,
   type TextProps,
   type ViewStyle,
-} from 'react-native';
+} from "react-native";
 
-import { Caps, Colors, Fonts, Radius, Shadow, ShadowCta } from '@/constants/theme';
+import {
+  Caps,
+  Colors,
+  Fonts,
+  Radius,
+  Shadow,
+  ShadowCta,
+} from "@/constants/theme";
 
-type Variant = 'title' | 'heading' | 'body' | 'label' | 'small' | 'section';
+type Variant = "title" | "heading" | "body" | "label" | "small" | "section";
 
 /** Any Lucide icon. One stroke weight everywhere keeps them consistent. */
-export type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+export type IconType = ComponentType<{
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}>;
 export const STROKE = 1.75;
 
 // Type styles from the design system. Fraunces for display, Manrope for the rest.
 const textStyles = StyleSheet.create({
-  title: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.7, color: Colors.ink },
-  heading: { fontFamily: Fonts.displaySemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: Colors.ink },
-  body: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 24, color: Colors.ink },
-  label: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.ink },
-  small: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: Colors.inkMuted },
-  section: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: Colors.inkMuted, ...Caps },
+  title: {
+    fontFamily: Fonts.display,
+    fontSize: 34,
+    lineHeight: 38,
+    letterSpacing: -0.7,
+    color: Colors.ink,
+  },
+  heading: {
+    fontFamily: Fonts.displaySemi,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.2,
+    color: Colors.ink,
+  },
+  body: {
+    fontFamily: Fonts.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Colors.ink,
+  },
+  label: {
+    fontFamily: Fonts.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: Colors.ink,
+  },
+  small: {
+    fontFamily: Fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.inkMuted,
+  },
+  section: {
+    fontFamily: Fonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.inkMuted,
+    ...Caps,
+  },
 });
 
-export function T({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
+export function T({
+  variant = "body",
+  style,
+  ...rest
+}: TextProps & { variant?: Variant }) {
   return <Text {...rest} style={[textStyles[variant], style]} />;
 }
 
 export function Button({
   title,
   onPress,
-  kind = 'primary',
+  kind = "primary",
   loading,
   disabled,
   style,
@@ -47,14 +95,20 @@ export function Button({
   danger?: boolean;
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'ghost';
+  kind?: "primary" | "secondary" | "ghost";
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const primary = kind === 'primary';
+  const primary = kind === "primary";
   // Primary + danger is the filled red button, used to confirm a destructive step.
-  const ink = primary ? (danger ? Colors.onDanger : Colors.onPrimary) : danger ? Colors.danger : Colors.ink;
+  const ink = primary
+    ? danger
+      ? Colors.onDanger
+      : Colors.onPrimary
+    : danger
+      ? Colors.danger
+      : Colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,11 +117,14 @@ export function Button({
       style={({ pressed }) => [
         styles.btn,
         primary && styles.btnPrimary,
+        // Red is emphasis enough: the danger button stays flat.
+        primary && !danger && styles.btnLift,
         primary && danger && { backgroundColor: Colors.danger },
-        kind === 'secondary' && styles.btnSecondary,
+        kind === "secondary" && styles.btnSecondary,
         (pressed || disabled) && { opacity: 0.6 },
         style,
-      ]}>
+      ]}
+    >
       {loading ? (
         <ActivityIndicator color={ink} />
       ) : (
@@ -80,12 +137,13 @@ export function Button({
   );
 }
 
-export type PillTone = 'neutral' | 'outline' | 'lime' | 'info' | 'success' | 'warn' | 'danger';
+export type PillTone =
+  "neutral" | "outline" | "lime" | "info" | "success" | "warn" | "danger";
 
 const PILL_TONES: Record<PillTone, { bg: string; ink: string }> = {
   neutral: { bg: Colors.fill, ink: Colors.ink },
   /** No fill, a thin soft stroke: quiet info that sits beside a control. */
-  outline: { bg: 'transparent', ink: Colors.ink },
+  outline: { bg: "transparent", ink: Colors.ink },
   /** Calm facts from PanTree itself, e.g. Restock in 6 days. */
   lime: { bg: Colors.lime, ink: Colors.onLime },
   info: { bg: Colors.infoBg, ink: Colors.infoInk },
@@ -97,7 +155,7 @@ const PILL_TONES: Record<PillTone, { bg: string; ink: string }> = {
 /** Status tag. Lime for calm facts; warn and danger keep their colours for anything urgent. */
 export function Pill({
   children,
-  tone = 'neutral',
+  tone = "neutral",
   icon: Icon,
   tall,
 }: {
@@ -113,9 +171,10 @@ export function Pill({
       style={[
         styles.pill,
         { backgroundColor: t.bg },
-        tone === 'outline' && styles.pillOutline,
+        tone === "outline" && styles.pillOutline,
         tall && { height: 36, paddingHorizontal: 12 },
-      ]}>
+      ]}
+    >
       {Icon && <Icon size={14} strokeWidth={2} color={t.ink} />}
       <Text style={[styles.pillText, { color: t.ink }]}>{children}</Text>
     </View>
@@ -149,9 +208,17 @@ export function Segmented<T extends string>({
             accessibilityLabel={o.label}
             accessibilityState={{ checked: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segItem, active && styles.segItemOn]}>
+            style={[styles.segItem, active && styles.segItemOn]}
+          >
             {active && dot && <View style={styles.segDot} />}
-            <Text style={[styles.segText, { color: active ? Colors.onLime : Colors.inkMuted }]}>{o.label}</Text>
+            <Text
+              style={[
+                styles.segText,
+                { color: active ? Colors.onLime : Colors.inkMuted },
+              ]}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -159,7 +226,13 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
@@ -168,39 +241,40 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     paddingVertical: 15,
     paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     minHeight: 56,
   },
-  btnPrimary: { backgroundColor: Colors.primary, boxShadow: ShadowCta },
+  btnPrimary: { backgroundColor: Colors.primary },
+  btnLift: { boxShadow: ShadowCta },
   btnSecondary: { borderWidth: 1.5, borderColor: Colors.borderStrong },
-  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btnInner: { flexDirection: "row", alignItems: "center", gap: 8 },
   btnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20 },
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingHorizontal: 10,
     height: 28,
     borderRadius: Radius.pill,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
   pillOutline: { borderWidth: 1, borderColor: Colors.border },
   pillText: { fontFamily: Fonts.bold, fontSize: 12, lineHeight: 16 },
   seg: {
-    flexDirection: 'row',
+    flexDirection: "row",
     padding: 4,
     borderRadius: Radius.pill,
     backgroundColor: Colors.fill,
   },
   segItem: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     minHeight: 36,
     borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   segItemOn: { backgroundColor: Colors.lime },
   segDot: {
