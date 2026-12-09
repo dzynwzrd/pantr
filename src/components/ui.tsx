@@ -53,7 +53,8 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const primary = kind === 'primary';
-  const ink = primary ? Colors.onPrimary : danger ? Colors.danger : Colors.ink;
+  // Primary + danger is the filled red button, used to confirm a destructive step.
+  const ink = primary ? (danger ? Colors.onDanger : Colors.onPrimary) : danger ? Colors.danger : Colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,6 +63,7 @@ export function Button({
       style={({ pressed }) => [
         styles.btn,
         primary && styles.btnPrimary,
+        primary && danger && { backgroundColor: Colors.danger },
         kind === 'secondary' && styles.btnSecondary,
         (pressed || disabled) && { opacity: 0.6 },
         style,

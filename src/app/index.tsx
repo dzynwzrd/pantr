@@ -57,6 +57,7 @@ export default function ScanScreen() {
   const [deleted, setDeleted] = useState(0);
   // After a scan, only items worth a look are shown; the rest fold into one line.
   const [showAll, setShowAll] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // While the AI reads, step through the stages; hold on the last one.
@@ -205,6 +206,7 @@ export default function ScanScreen() {
   }
 
   function keepAll() {
+    setConfirmDiscard(false);
     addReceipt(items, store, history);
     setKept((n) => n + items.length);
     setItems([]);
@@ -213,6 +215,7 @@ export default function ScanScreen() {
   }
 
   function deleteAll() {
+    setConfirmDiscard(false);
     setDeleted((n) => n + items.length);
     setItems([]);
     setShown(0);
@@ -220,6 +223,7 @@ export default function ScanScreen() {
   }
 
   function reset() {
+    setConfirmDiscard(false);
     setScanBusy(false);
     setLast(null);
     setPhase("idle");
@@ -427,7 +431,46 @@ export default function ScanScreen() {
               }
               onPress={keepAll}
             />
-            <Button title="Delete the Rest" kind="ghost" onPress={deleteAll} />
+            {confirmDiscard ? (
+              <View style={styles.confirm}>
+                <T variant="heading">
+                  Discard{" "}
+                  {items.length === 1
+                    ? "this item"
+                    : `all ${items.length} items`}
+                  ?
+                </T>
+                <T variant="small">
+                  None of {items.length === 1 ? "it" : "them"} will go in your
+                  pantry.
+                </T>
+                <View style={styles.confirmRow}>
+                  <Button
+                    title="Cancel"
+                    kind="secondary"
+                    onPress={() => setConfirmDiscard(false)}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    icon={Trash2}
+                    title="Discard"
+                    danger
+                    onPress={deleteAll}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              </View>
+            ) : (
+              <Button
+                icon={Trash2}
+                title={
+                  kept + deleted > 0 ? "Discard Remaining" : "Discard Scan"
+                }
+                kind="ghost"
+                danger
+                onPress={() => setConfirmDiscard(true)}
+              />
+            )}
           </View>
         )}
 
@@ -507,6 +550,13 @@ const styles = StyleSheet.create({
   },
   // Clear air between the last card and the buttons.
   actions: { gap: 10 },
+  confirm: {
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 20,
+    gap: 6,
+  },
+  confirmRow: { flexDirection: "row", gap: 10, marginTop: 14 },
   // 36px between the bar and the first card, and between cards.
   list: { padding: 20, paddingBottom: 140, gap: 36 },
   reviewHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
