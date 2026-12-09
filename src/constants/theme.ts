@@ -68,5 +68,7 @@ export const ShadowRaised = '0 10px 18px rgba(13,13,13,0.16)';
 export const ShadowFloat = '0 10px 30px rgba(13,13,13,0.14)';
 /** The scan button. */
 export const ShadowFab = '0 10px 30px rgba(13,13,13,0.25)';
+// Primary CTA: a soft lift under the black button.
+export const ShadowCta = '0 8px 20px rgba(13,13,13,0.18)';
 
 export const Radius = { sm: 8, md: 14, lg: 20, xl: 24, pill: 999 } as const;

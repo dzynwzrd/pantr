@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Caps, Colors, Fonts, Radius, Shadow } from '@/constants/theme';
+import { Caps, Colors, Fonts, Radius, Shadow, ShadowCta } from '@/constants/theme';
 
 type Variant = 'title' | 'heading' | 'body' | 'label' | 'small' | 'section';
 
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 56,
   },
-  btnPrimary: { backgroundColor: Colors.primary },
+  btnPrimary: { backgroundColor: Colors.primary, boxShadow: ShadowCta },
   btnSecondary: { borderWidth: 1.5, borderColor: Colors.borderStrong },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20 },
