@@ -14,7 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NAV_TABS, NavButton, ScanFab, useFloatingNavStyle } from '@/components/floating-nav';
 import { Colors } from '@/constants/theme';
-import { StoreProvider } from '@/lib/store';
+import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -33,27 +33,34 @@ export default function RootLayout() {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
 
-  const navStyle = useFloatingNavStyle();
-
   if (!loaded && !error) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StoreProvider>
-        {/* Custom tabs: screens fill the page, a floating icon bar and scan button sit on top. */}
-        <Tabs style={{ flex: 1, backgroundColor: Colors.bg }}>
-          {/* minHeight: 0 keeps each screen at screen height so its ScrollView can scroll. */}
-          <TabSlot style={{ flex: 1, minHeight: 0 }} />
-          <TabList style={navStyle}>
-            {NAV_TABS.map((t) => (
-              <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-                <NavButton icon={t.icon} label={t.label} />
-              </TabTrigger>
-            ))}
-          </TabList>
-          <ScanFab />
-        </Tabs>
+        <AppTabs />
       </StoreProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** Custom tabs: screens fill the page, a floating icon bar and scan button sit on top. */
+function AppTabs() {
+  const navStyle = useFloatingNavStyle();
+  // While a receipt is being read or sorted, the nav steps aside so it can't cover the sort actions.
+  const { scanBusy } = useStore();
+  return (
+    <Tabs style={{ flex: 1, backgroundColor: Colors.bg }}>
+      {/* minHeight: 0 keeps each screen at screen height so its ScrollView can scroll. */}
+      <TabSlot style={{ flex: 1, minHeight: 0 }} />
+      <TabList style={[navStyle, scanBusy && { display: 'none' }]}>
+        {NAV_TABS.map((t) => (
+          <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+            <NavButton icon={t.icon} label={t.label} />
+          </TabTrigger>
+        ))}
+      </TabList>
+      <ScanFab />
+    </Tabs>
   );
 }

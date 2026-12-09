@@ -8,6 +8,7 @@ import { Plus, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } f
 
 import { CATEGORY_ICONS } from '@/components/category-icons';
 
+import { CategoryPicker } from '@/components/category-picker';
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
@@ -157,15 +158,8 @@ export default function CartScreen() {
                 ) : (
                   <Button icon={Plus} title="Add to this haul" onPress={() => add(item)} />
                 )}
-                <T variant="small">Wrong tag? Fix it and the restock timing follows.</T>
-                <Segmented
-                  options={(Object.keys(CATEGORY_LABEL) as Category[]).map((value) => ({
-                    value,
-                    label: CATEGORY_LABEL[value],
-                  }))}
-                  value={item.category}
-                  onChange={(c) => setCategory(item.id, c)}
-                />
+                <T variant="small">Wrong category? Change it and the restock timing follows.</T>
+                <CategoryPicker value={item.category} onChange={(c) => setCategory(item.id, c)} />
                 <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => {
                     setOpen(null);
                     removeItem(item.id);

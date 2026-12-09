@@ -3,14 +3,10 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Clock, TriangleAlert } from 'lucide-react-native';
 
-import { Card, Pill, Segmented, T } from '@/components/ui';
+import { CategoryPicker } from '@/components/category-picker';
+import { Card, Pill, T } from '@/components/ui';
 import { intervalLabel } from '@/lib/predict';
-import { CATEGORY_LABEL, type Category, type ParsedItem } from '@/lib/types';
-
-const CATEGORY_OPTIONS = (Object.keys(CATEGORY_LABEL) as Category[]).map((value) => ({
-  value,
-  label: CATEGORY_LABEL[value],
-}));
+import type { Category, ParsedItem } from '@/lib/types';
 
 /** One parsed receipt line: name, amount, correctable tag, restock estimate, flags. */
 export function ItemCard({
@@ -46,17 +42,19 @@ export function ItemCard({
           <T variant="small">{item.quantity}</T>
         </View>
         {review && <T variant="small">Read as “{item.rawText}”</T>}
-        <Segmented
-          options={CATEGORY_OPTIONS}
+        {/* The AI's category is a chip: only opened when it got it wrong. */}
+        <CategoryPicker
           value={item.category}
           onChange={onCategory}
+          trailing={
+            <>
+              <Pill tone="neutral" icon={Clock}>
+                Restock in {intervalLabel(item.restockDays)}
+              </Pill>
+              {item.price != null && <T variant="small" style={styles.price}>${item.price.toFixed(2)}</T>}
+            </>
+          }
         />
-        <View style={styles.row}>
-          <Pill tone="lime" icon={Clock}>
-            Restock in {intervalLabel(item.restockDays)}
-          </Pill>
-          {item.price != null && <T variant="small">${item.price.toFixed(2)}</T>}
-        </View>
       </Card>
     </Animated.View>
   );
@@ -76,6 +74,7 @@ export function SkeletonCard({ dim }: { dim?: boolean }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1 },
+  price: { marginLeft: 'auto' },
   // Warm tint instead of a border, so flagged cards still stand out.
   skeleton: {
     borderRadius: 20,
