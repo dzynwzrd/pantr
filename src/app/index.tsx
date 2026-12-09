@@ -398,7 +398,8 @@ const styles = StyleSheet.create({
   },
   foldTitle: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.ink },
   foldLink: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.ink, textDecorationLine: 'underline' },
-  actions: { gap: 10 },
+  // Clear air between the last card and the buttons.
+  actions: { gap: 10, marginTop: 20 },
   list: { padding: 20, paddingBottom: 140, gap: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 44, height: 58, borderRadius: 6, borderWidth: 1, borderColor: Colors.border },
