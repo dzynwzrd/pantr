@@ -154,13 +154,13 @@ export default function CartScreen() {
             {expanded && (
               <View style={{ gap: 8, marginTop: 6 }}>
                 {inHaul ? (
-                  <Button icon={SkipForward} title="Skip this haul" kind="secondary" onPress={() => skip(item)} />
+                  <Button icon={SkipForward} title="Skip This Haul" kind="secondary" onPress={() => skip(item)} />
                 ) : (
-                  <Button icon={Plus} title="Add to this haul" onPress={() => add(item)} />
+                  <Button icon={Plus} title="Add to This Haul" onPress={() => add(item)} />
                 )}
                 <T variant="small">Wrong category? Change it and the restock timing follows.</T>
                 <CategoryPicker value={item.category} onChange={(c) => setCategory(item.id, c)} />
-                <Button icon={Trash2} title="Remove from pantry" kind="ghost" danger onPress={() => {
+                <Button icon={Trash2} title="Remove from Pantry" kind="ghost" danger onPress={() => {
                     setOpen(null);
                     removeItem(item.id);
                   }} />

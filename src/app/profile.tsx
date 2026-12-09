@@ -79,7 +79,7 @@ export default function ProfileScreen() {
         <T variant="section" style={styles.section}>Data</T>
         <Card>
           <T variant="small">{pantry.length} items in your pantry, stored on this phone.</T>
-          <Button icon={Trash2} title="Clear pantry" kind="secondary" onPress={confirmClear} />
+          <Button icon={Trash2} title="Clear Pantry" kind="secondary" onPress={confirmClear} />
         </Card>
       </ScrollView>
     </SafeAreaView>

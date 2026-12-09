@@ -332,9 +332,9 @@ export function Home({
         {/* After the first scan, the floating scan button is the way in. */}
         {pantry.length === 0 && (
           <View style={{ gap: 10, marginTop: 4 }}>
-            <Button icon={Camera} title="Scan your first receipt" onPress={onCamera} />
-            <Button icon={ImageIcon} title="Upload a screenshot" kind="secondary" onPress={onUpload} />
-            <Button icon={Sparkles} title="Try a sample receipt" kind="ghost" onPress={onSample} />
+            <Button icon={Camera} title="Scan Your First Receipt" onPress={onCamera} />
+            <Button icon={ImageIcon} title="Upload a Screenshot" kind="secondary" onPress={onUpload} />
+            <Button icon={Sparkles} title="Try a Sample Receipt" kind="ghost" onPress={onSample} />
           </View>
         )}
       </ScrollView>

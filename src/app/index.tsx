@@ -422,12 +422,12 @@ export default function ScanScreen() {
               icon={CheckCheck}
               title={
                 reviewCount && fold
-                  ? `Looks good · keep all ${items.length}`
-                  : `Keep all ${items.length} remaining`
+                  ? `Looks Good · Keep All ${items.length}`
+                  : `Keep All ${items.length} Remaining`
               }
               onPress={keepAll}
             />
-            <Button title="Delete the rest" kind="ghost" onPress={deleteAll} />
+            <Button title="Delete the Rest" kind="ghost" onPress={deleteAll} />
           </View>
         )}
 
@@ -453,7 +453,7 @@ export default function ScanScreen() {
             )}
             <Button
               icon={ScanLine}
-              title="Scan another receipt"
+              title="Scan Another Receipt"
               kind={kept > 0 ? "secondary" : "primary"}
               onPress={reset}
             />
@@ -507,8 +507,8 @@ const styles = StyleSheet.create({
   },
   // Clear air between the last card and the buttons.
   actions: { gap: 10 },
-  // 40px between the bar and the first card, and between cards.
-  list: { padding: 20, paddingBottom: 140, gap: 40 },
+  // 36px between the bar and the first card, and between cards.
+  list: { padding: 20, paddingBottom: 140, gap: 36 },
   reviewHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   thumb: {
     width: 44,
