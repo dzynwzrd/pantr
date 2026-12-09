@@ -34,9 +34,10 @@ export function ItemCard({
           <View style={styles.stub}>
             <View style={styles.stubPills}>
               {review && (
-                <Pill tone="warn" icon={TriangleAlert}>
-                  Review needed
-                </Pill>
+                // The stub already says "look at this"; the icon is enough.
+                <View style={styles.reviewBadge} accessibilityRole="image" accessibilityLabel="Review needed">
+                  <TriangleAlert size={15} strokeWidth={2} color={Colors.warnInk} />
+                </View>
               )}
               {conflicts.length > 0 && (
                 <Pill tone="danger" icon={TriangleAlert}>
@@ -102,6 +103,7 @@ const styles = StyleSheet.create({
   // Roomy cards: the name on top, then the chips with a bold price anchoring the bottom right.
   card: { padding: 20, gap: 14 },
   spacer: { height: 10 },
+  reviewBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.warnBg, alignItems: 'center', justifyContent: 'center' },
   stub: {
     marginHorizontal: -20,
     marginTop: -20,
