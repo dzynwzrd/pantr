@@ -6,12 +6,12 @@
  *   shopping-list page where the user picks a store and checks out. Export only.
  * - Kroger (and its banners): public Cart API. Adds UPCs to the signed-in shopper's
  *   cart over OAuth. No checkout endpoint, so checkout stays in Kroger's app.
- * - Target, Walmart: no public cart API. These need a retail partnership; in the
- *   demo they're mocked so the flow can be shown end to end.
+ * - Walmart: no public cart API. It needs a retail partnership; in the demo it's
+ *   mocked so the flow can be shown end to end.
  *
  * Every connection is mocked in this build. Nothing leaves the phone.
  */
-export type RetailerId = 'instacart' | 'kroger' | 'target' | 'walmart';
+export type RetailerId = 'instacart' | 'kroger' | 'walmart';
 
 export type Retailer = {
   id: RetailerId;
@@ -38,13 +38,6 @@ export const RETAILERS: Retailer[] = [
     mono: 'KR',
     blurb: 'Also Ralphs, Fred Meyer, King Soopers and more.',
     send: 'Send to Kroger Cart',
-  },
-  {
-    id: 'target',
-    name: 'Target',
-    mono: 'TG',
-    blurb: 'Pickup, drive up or delivery.',
-    send: 'Send to Target Cart',
   },
   {
     id: 'walmart',
@@ -74,7 +67,6 @@ const KROGER_BANNERS = [
 export function retailerFor(store: string): Retailer {
   const s = store.toLowerCase();
   if (KROGER_BANNERS.some((b) => s.includes(b))) return retailer('kroger');
-  if (s.includes('target')) return retailer('target');
   if (s.includes('walmart')) return retailer('walmart');
   return retailer('instacart');
 }

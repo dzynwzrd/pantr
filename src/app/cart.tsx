@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { CategoryPicker } from '@/components/category-picker';
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
+import { RETAILER_LOGOS } from '@/lib/retailer-logos';
 import { retailerFor } from '@/lib/retailers';
 import { activeConflicts, useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
@@ -249,7 +250,16 @@ export default function CartScreen() {
               byStore(staged).map(([store, rows], si) => (
                 <View key={store} style={styles.stack}>
                   <View style={styles.storeHead}>
-                    <Store size={18} strokeWidth={1.75} color={Colors.ink} />
+                    {(() => {
+                      // Show the store's logo when it's a store we send to directly.
+                      const r = retailerFor(store);
+                      const logo = r.id !== 'instacart' ? RETAILER_LOGOS[r.id] : undefined;
+                      return logo ? (
+                        <Image source={logo} style={styles.storeLogo} resizeMode="contain" />
+                      ) : (
+                        <Store size={18} strokeWidth={1.75} color={Colors.ink} />
+                      );
+                    })()}
                     <T style={styles.storeName}>{store}</T>
                     <T variant="small">
                       {rows.length} {rows.length === 1 ? 'item' : 'items'}
@@ -367,6 +377,7 @@ const styles = StyleSheet.create({
   },
   section: { marginTop: 4 },
   stack: { gap: 10 },
+  storeLogo: { width: 22, height: 22, borderRadius: 6 },
   sendBox: { gap: 8, marginTop: 4 },
   storeHead: {
     flexDirection: 'row',

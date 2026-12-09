@@ -1,10 +1,11 @@
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Check, Droplet, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from 'lucide-react-native';
 
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
+import { RETAILER_LOGOS } from '@/lib/retailer-logos';
 import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
 
@@ -91,9 +92,20 @@ export default function ProfileScreen() {
             const on = connected.includes(r.id);
             return (
               <View key={r.id} style={[styles.storeRow, i > 0 && styles.divider]}>
-                <View style={[styles.mono, on && styles.monoOn]}>
-                  <T style={[styles.monoText, on && { color: Colors.onLime }]}>{r.mono}</T>
-                </View>
+                {RETAILER_LOGOS[r.id] ? (
+                  <View style={[styles.mono, styles.logoTile]}>
+                    <Image
+                      source={RETAILER_LOGOS[r.id]}
+                      style={styles.logo}
+                      resizeMode="contain"
+                      accessibilityLabel={`${r.name} logo`}
+                    />
+                  </View>
+                ) : (
+                  <View style={[styles.mono, on && styles.monoOn]}>
+                    <T style={[styles.monoText, on && { color: Colors.onLime }]}>{r.mono}</T>
+                  </View>
+                )}
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="label">{r.name}</T>
                   <T variant="small">{on ? 'Connected' : r.blurb}</T>
@@ -183,6 +195,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   monoOn: { backgroundColor: Colors.lime },
+  logoTile: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
+  logo: { width: 28, height: 28 },
   monoText: {
     fontFamily: Fonts.extrabold,
     fontSize: 14,
