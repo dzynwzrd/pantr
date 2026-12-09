@@ -5,6 +5,7 @@ import { Clock, TriangleAlert } from 'lucide-react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
 import { Card, Pill, T } from '@/components/ui';
+import { Colors, Fonts } from '@/constants/theme';
 import { intervalLabel } from '@/lib/predict';
 import type { Category, ParsedItem } from '@/lib/types';
 
@@ -23,7 +24,7 @@ export function ItemCard({
   const review = item.confidence === 'low';
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(index * 40)}>
-      <Card>
+      <Card style={styles.card}>
         {review && (
           <Pill tone="warn" icon={TriangleAlert}>
             Review needed
@@ -34,14 +35,17 @@ export function ItemCard({
             Conflicts: {conflicts.join(', ')}
           </Pill>
         )}
-        <View style={styles.row}>
-          <T variant="label" style={styles.name}>
-            {item.name}
-            {review ? '?' : ''}
-          </T>
-          <T variant="small">{item.quantity}</T>
+        <View style={{ gap: 4 }}>
+          <View style={styles.row}>
+            <T variant="label" style={styles.name}>
+              {item.name}
+              {review ? '?' : ''}
+            </T>
+            <T variant="small">{item.quantity}</T>
+          </View>
+          {review && <T variant="small">Read as “{item.rawText}”</T>}
         </View>
-        {review && <T variant="small">Read as “{item.rawText}”</T>}
+        <View style={styles.spacer} />
         {/* The AI's category is a chip: only opened when it got it wrong. */}
         <CategoryPicker
           value={item.category}
@@ -51,7 +55,7 @@ export function ItemCard({
               <Pill tone="neutral" icon={Clock}>
                 Restock in {intervalLabel(item.restockDays)}
               </Pill>
-              {item.price != null && <T variant="small" style={styles.price}>${item.price.toFixed(2)}</T>}
+              {item.price != null && <T style={styles.price}>${item.price.toFixed(2)}</T>}
             </>
           }
         />
@@ -74,7 +78,10 @@ export function SkeletonCard({ dim }: { dim?: boolean }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1 },
-  price: { marginLeft: 'auto' },
+  // Roomy cards: the name on top, then the chips with a bold price anchoring the bottom right.
+  card: { padding: 20, gap: 14 },
+  spacer: { height: 10 },
+  price: { marginLeft: 'auto', fontFamily: Fonts.extrabold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: Colors.ink, fontVariant: ['tabular-nums'] },
   // Warm tint instead of a border, so flagged cards still stand out.
   skeleton: {
     borderRadius: 20,
