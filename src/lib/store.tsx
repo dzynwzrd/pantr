@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import type { RetailerId } from './retailers';
 import type { Category, PantryItem, ParsedItem } from './types';
 
 export const PREFERENCE_OPTIONS = [
@@ -16,6 +17,8 @@ type State = {
   preferences: string[];
   /** What the home greeting calls you. Optional. */
   name?: string;
+  /** Stores whose carts PanTree can fill (mocked in this build). */
+  connected?: RetailerId[];
 };
 
 type Store = State & {
@@ -24,7 +27,7 @@ type Store = State & {
   addReceipt: (
     items: ParsedItem[],
     store: string | null,
-    daysAgoHistory?: Record<string, number[]>
+    daysAgoHistory?: Record<string, number[]>,
   ) => void;
   setCategory: (id: string, category: Category) => void;
   removeItem: (id: string) => void;
@@ -32,6 +35,8 @@ type Store = State & {
   setHaul: (id: string, haul: PantryItem['haul']) => void;
   togglePreference: (pref: string) => void;
   setName: (name: string) => void;
+  connected: RetailerId[];
+  toggleConnected: (id: RetailerId) => void;
   /** True while a receipt is being read or sorted; hides the scan button. */
   scanBusy: boolean;
   setScanBusy: (busy: boolean) => void;
@@ -66,6 +71,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ...state,
+      connected: state.connected ?? [],
       ready,
       scanBusy,
       setScanBusy,
@@ -75,7 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const today = new Date().toISOString();
           for (const it of items) {
             const past = (history?.[it.name] ?? []).map((d) =>
-              new Date(Date.now() - d * DAY).toISOString()
+              new Date(Date.now() - d * DAY).toISOString(),
             );
             const i = pantry.findIndex((p) => norm(p.name) === norm(it.name));
             if (i >= 0) {
@@ -112,13 +118,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           pantry: s.pantry.map((p) => (p.id === id ? { ...p, category, userCorrected: true } : p)),
         })),
-      removeItem: (id) => setState((s) => ({ ...s, pantry: s.pantry.filter((p) => p.id !== id) })),
+      removeItem: (id) =>
+        setState((s) => ({
+          ...s,
+          pantry: s.pantry.filter((p) => p.id !== id),
+        })),
       setHaul: (id, haul) =>
         setState((s) => ({
           ...s,
           pantry: s.pantry.map((p) => (p.id === id ? { ...p, haul } : p)),
         })),
       setName: (name) => setState((s) => ({ ...s, name })),
+      toggleConnected: (id) =>
+        setState((s) => {
+          const c = s.connected ?? [];
+          return {
+            ...s,
+            connected: c.includes(id) ? c.filter((x) => x !== id) : [...c, id],
+          };
+        }),
       togglePreference: (pref) =>
         setState((s) => ({
           ...s,
@@ -128,7 +146,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })),
       clearPantry: () => setState((s) => ({ ...s, pantry: [] })),
     }),
-    [state, ready, scanBusy]
+    [state, ready, scanBusy],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

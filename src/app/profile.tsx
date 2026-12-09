@@ -1,10 +1,11 @@
-import { Alert, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Droplet, Leaf, Lock, MilkOff, Nut, Trash2, WheatOff } from 'lucide-react-native';
+import { Check, Droplet, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from 'lucide-react-native';
 
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
+import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
 
 const PREF_ICONS: Record<string, IconType> = {
@@ -16,7 +17,7 @@ const PREF_ICONS: Record<string, IconType> = {
 };
 
 export default function ProfileScreen() {
-  const { preferences, togglePreference, clearPantry, pantry, name, setName } = useStore();
+  const { preferences, togglePreference, clearPantry, pantry, name, setName, connected, toggleConnected } = useStore();
 
   function confirmClear() {
     Alert.alert('Clear pantry?', 'This removes every item and its purchase history.', [
@@ -62,7 +63,10 @@ export default function ProfileScreen() {
               <Switch
                 value={preferences.includes(pref)}
                 onValueChange={() => togglePreference(pref)}
-                trackColor={{ true: Colors.accent, false: 'rgba(13,13,13,0.15)' }}
+                trackColor={{
+                  true: Colors.accent,
+                  false: 'rgba(13,13,13,0.15)',
+                }}
                 accessibilityLabel={pref}
               />
             </View>
@@ -71,12 +75,58 @@ export default function ProfileScreen() {
         <View style={styles.note}>
           <Lock size={16} strokeWidth={STROKE} color={Colors.inkMuted} style={{ marginTop: 2 }} />
           <T variant="small" style={{ flex: 1 }}>
-            Only you see this. PanTree uses it to flag conflicting items before your cart goes out,
-            and never guesses health details from your purchases.
+            Only you see this. PanTree uses it to flag conflicting items before your cart goes out, and never guesses
+            health details from your purchases.
           </T>
         </View>
 
-        <T variant="section" style={styles.section}>Data</T>
+        <View style={styles.sectionHead}>
+          <T variant="label">Connected stores</T>
+          <T variant="small">
+            {connected.length} of {RETAILERS.length}
+          </T>
+        </View>
+        <Card style={{ padding: 0, gap: 0 }}>
+          {RETAILERS.map((r, i) => {
+            const on = connected.includes(r.id);
+            return (
+              <View key={r.id} style={[styles.storeRow, i > 0 && styles.divider]}>
+                <View style={[styles.mono, on && styles.monoOn]}>
+                  <T style={[styles.monoText, on && { color: Colors.onLime }]}>{r.mono}</T>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="label">{r.name}</T>
+                  <T variant="small">{on ? 'Connected' : r.blurb}</T>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={on ? `Disconnect ${r.name}` : `Connect ${r.name}`}
+                  onPress={() => toggleConnected(r.id)}
+                  hitSlop={8}>
+                  {on ? (
+                    <Pill tone="outline" icon={Check} tall>
+                      Connected
+                    </Pill>
+                  ) : (
+                    <Pill tone="neutral" icon={Plus} tall>
+                      Connect
+                    </Pill>
+                  )}
+                </Pressable>
+              </View>
+            );
+          })}
+        </Card>
+        <View style={styles.note}>
+          <Lock size={16} strokeWidth={STROKE} color={Colors.inkMuted} style={{ marginTop: 2 }} />
+          <T variant="small" style={{ flex: 1 }}>
+            PanTree only adds items to your cart. You always check out in the store’s own app.
+          </T>
+        </View>
+
+        <T variant="section" style={styles.section}>
+          Data
+        </T>
         <Card>
           <T variant="small">{pantry.length} items in your pantry, stored on this phone.</T>
           <Button icon={Trash2} title="Clear Pantry" kind="secondary" onPress={confirmClear} />
@@ -89,7 +139,12 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 140, gap: 14 },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  sectionHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+  },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -108,7 +163,32 @@ const styles = StyleSheet.create({
     boxShadow: Shadow,
   },
   prefLabel: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+  },
+  storeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  mono: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: Colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monoOn: { backgroundColor: Colors.lime },
+  monoText: {
+    fontFamily: Fonts.extrabold,
+    fontSize: 14,
+    letterSpacing: 0.4,
+    color: Colors.ink,
+  },
   note: { flexDirection: 'row', gap: 8, paddingHorizontal: 4 },
   section: { marginTop: 8 },
 });

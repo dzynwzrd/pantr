@@ -5,7 +5,7 @@ import type { ParseResult } from './types';
  * with no API key or no internet. Matches the receipt in the critique deck.
  */
 export const SAMPLE_RECEIPT: ParseResult = {
-  store: "Trader Joe's",
+  store: 'Target',
   items: [
     {
       name: 'Organic Bananas',

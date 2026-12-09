@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SwipeRow } from '@/components/swipe-row';
-import { Plus, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } from 'lucide-react-native';
+import { Link2, Plus, Send, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } from 'lucide-react-native';
 
 import { CATEGORY_ICONS } from '@/components/category-icons';
 
@@ -12,11 +12,12 @@ import { CategoryPicker } from '@/components/category-picker';
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
+import { retailerFor } from '@/lib/retailers';
 import { activeConflicts, useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
 
 type Mode = 'store' | 'digital';
-type Toast = { text: string; undo: () => void };
+type Toast = { text: string; undo?: () => void };
 type Entry = { item: PantryItem; p: ReturnType<typeof predict> };
 
 const ANY_STORE = 'Any store';
@@ -29,13 +30,13 @@ function byStore(entries: Entry[]) {
     const key = e.item.store?.trim() || ANY_STORE;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
-  return [...groups.entries()].sort(
-    ([a, x], [b, y]) => (a === ANY_STORE ? 1 : b === ANY_STORE ? -1 : y.length - x.length)
+  return [...groups.entries()].sort(([a, x], [b, y]) =>
+    a === ANY_STORE ? 1 : b === ANY_STORE ? -1 : y.length - x.length,
   );
 }
 
 export default function CartScreen() {
-  const { pantry, preferences, setCategory, removeItem, setHaul } = useStore();
+  const { pantry, preferences, setCategory, removeItem, setHaul, connected, toggleConnected } = useStore();
   const [mode, setMode] = useState<Mode>('digital');
   const [checked, setChecked] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -47,12 +48,10 @@ export default function CartScreen() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const withPrediction = pantry
-    .map((item) => ({ item, p: predict(item) }))
-    .sort((a, b) => a.p.daysLeft - b.p.daysLeft);
+  const withPrediction = pantry.map((item) => ({ item, p: predict(item) })).sort((a, b) => a.p.daysLeft - b.p.daysLeft);
   const isDue = (daysLeft: number) => daysLeft <= RESTOCK_WINDOW_DAYS;
   const staged = withPrediction.filter(
-    ({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && isDue(p.daysLeft))
+    ({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && isDue(p.daysLeft)),
   );
   const later = withPrediction.filter((x) => !staged.includes(x));
 
@@ -60,19 +59,45 @@ export default function CartScreen() {
     const prev = item.haul;
     setOpen(null); // the card moves to Later, so close it
     setHaul(item.id, 'skipped');
-    setToast({ text: `Skipped ${item.name} this haul`, undo: () => setHaul(item.id, prev) });
+    setToast({
+      text: `Skipped ${item.name} this haul`,
+      undo: () => setHaul(item.id, prev),
+    });
   }
 
   function add(item: PantryItem) {
     const prev = item.haul;
     setOpen(null);
     setHaul(item.id, 'added');
-    setToast({ text: `Added ${item.name} to this haul`, undo: () => setHaul(item.id, prev) });
+    setToast({
+      text: `Added ${item.name} to this haul`,
+      undo: () => setHaul(item.id, prev),
+    });
+  }
+
+  /** Mocked: a real build calls Instacart's shopping-list API or Kroger's Cart API here. */
+  function sendToStore(store: string, rows: Entry[]) {
+    const r = retailerFor(store);
+    if (!connected.includes(r.id)) {
+      toggleConnected(r.id);
+      setToast({
+        text: `${r.name} connected`,
+        undo: () => toggleConnected(r.id),
+      });
+      return;
+    }
+    const n = rows.length;
+    setToast({
+      text:
+        r.id === 'instacart'
+          ? `Made an Instacart list of ${n} ${n === 1 ? 'item' : 'items'}`
+          : `Sent ${n} ${n === 1 ? 'item' : 'items'} to your ${r.name} cart`,
+    });
   }
 
   async function exportCart() {
     const sections = byStore(staged).map(
-      ([store, rows]) => `${store}\n${rows.map(({ item }) => `• ${item.name} (${item.quantity})`).join('\n')}`
+      ([store, rows]) => `${store}\n${rows.map(({ item }) => `• ${item.name} (${item.quantity})`).join('\n')}`,
     );
     await Share.share({
       title: 'PanTree restock cart',
@@ -80,8 +105,7 @@ export default function CartScreen() {
     });
   }
 
-  const toggleCheck = (id: string) =>
-    setChecked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const toggleCheck = (id: string) => setChecked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
   function Row({
     item,
@@ -113,7 +137,17 @@ export default function CartScreen() {
         dimmed={anyOpen && !expanded}
         peek={peekKey}
         peekDelay={peekKey === 'cart-add' ? 2600 : 700}
-        left={inHaul ? { label: 'Skip', icon: SkipForward, color: Colors.primary, ink: Colors.onPrimary, onAction: () => skip(item) } : undefined}
+        left={
+          inHaul
+            ? {
+                label: 'Skip',
+                icon: SkipForward,
+                color: Colors.primary,
+                ink: Colors.onPrimary,
+                onAction: () => skip(item),
+              }
+            : undefined
+        }
         right={
           inHaul
             ? undefined
@@ -160,10 +194,16 @@ export default function CartScreen() {
                 )}
                 <T variant="small">Wrong category? Change it and the restock timing follows.</T>
                 <CategoryPicker value={item.category} onChange={(c) => setCategory(item.id, c)} />
-                <Button icon={Trash2} title="Remove from Pantry" kind="ghost" danger onPress={() => {
+                <Button
+                  icon={Trash2}
+                  title="Remove from Pantry"
+                  kind="ghost"
+                  danger
+                  onPress={() => {
                     setOpen(null);
                     removeItem(item.id);
-                  }} />
+                  }}
+                />
               </View>
             )}
           </View>
@@ -198,7 +238,9 @@ export default function CartScreen() {
           </Card>
         ) : (
           <>
-            <T variant="section" style={styles.section}>Next haul</T>
+            <T variant="section" style={styles.section}>
+              Next haul
+            </T>
             {staged.length === 0 ? (
               <View style={styles.row}>
                 <T variant="small">You’re stocked for the next {RESTOCK_WINDOW_DAYS} days.</T>
@@ -246,15 +288,39 @@ export default function CartScreen() {
                           peekKey={si === 0 && i === 0 ? 'cart-skip' : undefined}
                         />
                       ))}
+                  {mode === 'digital' &&
+                    (() => {
+                      const r = retailerFor(store);
+                      const on = connected.includes(r.id);
+                      return (
+                        <View style={styles.sendBox}>
+                          <Button
+                            icon={on ? Send : Link2}
+                            title={on ? r.send : `Connect ${r.name}`}
+                            kind={on ? 'primary' : 'secondary'}
+                            onPress={() => sendToStore(store, rows)}
+                          />
+                          {!on && (
+                            <T variant="small" style={{ textAlign: 'center' }}>
+                              {r.id === 'instacart'
+                                ? 'No direct link to this store, so the list goes to Instacart.'
+                                : `Connect once and PanTree fills your ${r.name} cart.`}
+                            </T>
+                          )}
+                        </View>
+                      );
+                    })()}
                 </View>
               ))
             )}
             {mode === 'digital' && staged.length > 0 && (
-              <Button icon={ShareIcon} title="Export Cart" onPress={exportCart} />
+              <Button icon={ShareIcon} title="Share as List" kind="ghost" onPress={exportCart} />
             )}
             {later.length > 0 && (
               <>
-                <T variant="section" style={styles.section}>Later</T>
+                <T variant="section" style={styles.section}>
+                  Later
+                </T>
                 <View style={styles.stack}>
                   {later.map(({ item, p }, i) => (
                     <Row key={item.id} item={item} p={p} inHaul={false} peekKey={i === 0 ? 'cart-add' : undefined} />
@@ -263,7 +329,7 @@ export default function CartScreen() {
               </>
             )}
             <T variant="small" style={{ textAlign: 'center' }}>
-              Nothing is bought until you export. Long-press an item for more options.
+              Nothing is bought until you check out in the store’s app. Long-press an item for more options.
             </T>
           </>
         )}
@@ -274,15 +340,17 @@ export default function CartScreen() {
           <T style={styles.toastText} numberOfLines={1}>
             {toast.text}
           </T>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              toast.undo();
-              setToast(null);
-            }}
-            hitSlop={12}>
-            <T style={styles.undo}>Undo</T>
-          </Pressable>
+          {toast.undo && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+              hitSlop={12}>
+              <T style={styles.undo}>Undo</T>
+            </Pressable>
+          )}
         </Animated.View>
       )}
     </SafeAreaView>
@@ -292,13 +360,42 @@ export default function CartScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 140, gap: 14 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
   section: { marginTop: 4 },
   stack: { gap: 10 },
-  storeHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  storeName: { flex: 1, fontFamily: Fonts.displaySemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: Colors.ink },
-  catHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingLeft: 2 },
-  catName: { fontFamily: Fonts.bold, fontSize: 12, lineHeight: 16, color: Colors.inkMuted, ...Caps },
+  sendBox: { gap: 8, marginTop: 4 },
+  storeHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  storeName: {
+    flex: 1,
+    fontFamily: Fonts.displaySemi,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.2,
+    color: Colors.ink,
+  },
+  catHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+    paddingLeft: 2,
+  },
+  catName: {
+    fontFamily: Fonts.bold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: Colors.inkMuted,
+    ...Caps,
+  },
   row: {
     flexDirection: 'row',
     gap: 12,
