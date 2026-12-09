@@ -70,7 +70,7 @@ export function Button({
         <ActivityIndicator color={ink} />
       ) : (
         <View style={styles.btnInner}>
-          {Icon && <Icon size={24} strokeWidth={STROKE} color={ink} />}
+          {Icon && <Icon size={20} strokeWidth={STROKE} color={ink} />}
           <Text style={[styles.btnText, { color: ink }]}>{title}</Text>
         </View>
       )}
@@ -168,12 +168,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
+    minHeight: 56,
   },
   btnPrimary: { backgroundColor: Colors.primary },
   btnSecondary: { borderWidth: 1.5, borderColor: Colors.borderStrong },
-  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  btnText: { fontFamily: Fonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
+  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
