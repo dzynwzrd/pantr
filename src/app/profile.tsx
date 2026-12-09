@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   },
   monoOn: { backgroundColor: Colors.lime },
   logoTile: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
-  logo: { width: 28, height: 28 },
+  logo: { width: 32, height: 32 },
   logoFill: { width: 40, height: 40, borderRadius: 12 },
   monoText: {
     fontFamily: Fonts.extrabold,

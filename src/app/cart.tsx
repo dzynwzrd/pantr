@@ -12,7 +12,7 @@ import { CategoryPicker } from '@/components/category-picker';
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
-import { RETAILER_LOGOS } from '@/lib/retailer-logos';
+import { LOGO_IS_WORDMARK, RETAILER_LOGOS } from '@/lib/retailer-logos';
 import { retailerFor } from '@/lib/retailers';
 import { activeConflicts, useStore } from '@/lib/store';
 import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
@@ -253,7 +253,7 @@ export default function CartScreen() {
                     {(() => {
                       // Show the store's logo when it's a store we send to directly.
                       const r = retailerFor(store);
-                      const logo = r.id !== 'instacart' ? RETAILER_LOGOS[r.id] : undefined;
+                      const logo = r.id !== 'instacart' && !LOGO_IS_WORDMARK[r.id] ? RETAILER_LOGOS[r.id] : undefined;
                       return logo ? (
                         <Image source={logo} style={styles.storeLogo} resizeMode="contain" />
                       ) : (
