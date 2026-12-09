@@ -6,6 +6,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CameraSweep, type Frame } from '@/components/camera-sweep';
 import { Home } from '@/components/home';
 import { ItemCard, SkeletonCard, isTicket } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
@@ -17,7 +18,7 @@ import { parseReceipt, prepareImage } from '@/lib/scan';
 import { activeConflicts, useStore } from '@/lib/store';
 import type { Category, ParsedItem, ParseResult } from '@/lib/types';
 
-type Phase = 'idle' | 'reading' | 'review' | 'error';
+type Phase = 'idle' | 'camera' | 'reading' | 'review' | 'error';
 /** A parsed line plus a stable key, so cards keep their identity as others are swiped away. */
 type Line = ParsedItem & { key: string };
 type LastAction = { kind: 'kept' | 'deleted'; line: Line; index: number };
@@ -48,6 +49,8 @@ export default function ScanScreen() {
   const [last, setLast] = useState<LastAction | null>(null);
   const [kept, setKept] = useState(0);
   const [deleted, setDeleted] = useState(0);
+  // After a scan, only items worth a look are shown; the rest fold into one line.
+  const [showAll, setShowAll] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // While the AI reads, step through the stages; hold on the last one.
@@ -76,7 +79,7 @@ export default function ScanScreen() {
   useEffect(() => {
     if (!action) return;
     const run = setTimeout(() => {
-      if (action === 'camera') pick('camera');
+      if (action === 'camera') openCamera();
       else if (action === 'upload') pick('library');
       else if (action === 'sample') trySample();
       router.setParams({ action: undefined });
@@ -92,7 +95,14 @@ export default function ScanScreen() {
     setDeleted(0);
     setLast(null);
     setShown(0);
+    setShowAll(false);
     setPhase('review');
+  }
+
+  function openCamera() {
+    setError('');
+    setScanBusy(true);
+    setPhase('camera');
   }
 
   async function pick(source: 'camera' | 'library') {
@@ -111,16 +121,20 @@ export default function ScanScreen() {
     }
     const asset = res.canceled ? null : res.assets[0];
     if (!asset) return;
+    await read([{ uri: asset.uri, width: asset.width }]);
+  }
 
+  /** Read one photo, or every frame of a sweep, and show what the AI found. */
+  async function read(frames: Frame[]) {
     setIsSample(false);
     setScanBusy(true);
-    setPhoto(asset.uri);
+    setPhoto(frames[0].uri);
     setStage(0);
     setSlow(false);
     setPhase('reading');
     try {
-      const image = await prepareImage(asset.uri, asset.width);
-      const data = await parseReceipt(image, preferences);
+      const images = await Promise.all(frames.map((f) => prepareImage(f.uri, f.width)));
+      const data = await parseReceipt(images, preferences);
       if (!data.items?.length) throw new Error('No items found. Is that a receipt or a cart?');
       showResult(data);
     } catch (e) {
@@ -199,13 +213,18 @@ export default function ScanScreen() {
     setError('');
   }
 
+  // ----- Camera: tap for a short receipt, hold and sweep for a long one -----
+  if (phase === 'camera') {
+    return <CameraSweep onFrames={read} onSample={trySample} onUpload={() => pick('library')} onClose={reset} />;
+  }
+
   // ----- Home: pantry status, then the scan buttons -----
   if (phase === 'idle' || phase === 'error') {
     return (
       <Home
         error={phase === 'error' ? error : undefined}
         onUpload={() => pick('library')}
-        onCamera={() => pick('camera')}
+        onCamera={openCamera}
         onSample={trySample}
       />
     );
@@ -223,7 +242,12 @@ export default function ScanScreen() {
       : total
         ? (shown + kept + deleted) / total
         : 0;
-  const reviewCount = items.filter((i) => i.confidence === 'low').length;
+  const flag = (l: Line) => isTicket(l, activeConflicts(l.conflicts, preferences));
+  const reviewCount = items.filter(flag).length;
+  // Once every card has landed: items worth a look first, the rest folded into one line.
+  const fine = done ? visible.filter((l) => !flag(l)) : [];
+  const fold = done && !showAll && fine.length > 0;
+  const cards = done ? [...visible.filter(flag), ...(fold ? [] : fine)] : visible;
   const skeletons = phase === 'reading' ? 2 : Math.min(2, items.length - shown);
 
   return (
@@ -240,7 +264,9 @@ export default function ScanScreen() {
                 : sorted
                   ? 'All sorted'
                   : done
-                    ? `${items.length} to sort${reviewCount ? ` · ${reviewCount} to review` : ''}`
+                    ? reviewCount
+                      ? `Got ${items.length} · ${reviewCount} ${reviewCount === 1 ? 'needs' : 'need'} a look`
+                      : `Got ${items.length} · all look right`
                     : 'Extracting items…'}
             </T>
           </View>
@@ -257,7 +283,7 @@ export default function ScanScreen() {
 
         {phase === 'reading' && <ReadingStatus stage={stage} slow={slow} />}
 
-        {visible.map((line, i) => (
+        {cards.map((line, i) => (
           <Animated.View key={line.key} layout={LinearTransition.duration(220)} exiting={FadeOut.duration(160)}>
             <SwipeRow
               rounded
@@ -275,6 +301,21 @@ export default function ScanScreen() {
             </SwipeRow>
           </Animated.View>
         ))}
+        {fold && (
+          <Animated.View layout={LinearTransition.duration(220)} style={styles.foldCard}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <T style={styles.foldTitle}>
+                {reviewCount ? `${fine.length} more look right` : `All ${fine.length} look right`}
+              </T>
+              <T variant="small" numberOfLines={2}>
+                {fine.map((l) => l.name).join(', ')}
+              </T>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} hitSlop={10}>
+              <T style={styles.foldLink}>Show</T>
+            </Pressable>
+          </Animated.View>
+        )}
         {Array.from({ length: skeletons }, (_, i) => (
           <SkeletonCard key={`s${i}`} dim={i > 0} />
         ))}
@@ -298,7 +339,11 @@ export default function ScanScreen() {
 
         {done && !sorted && (
           <View style={styles.actions}>
-            <Button icon={CheckCheck} title={`Keep all ${items.length} remaining`} onPress={keepAll} />
+            <Button
+              icon={CheckCheck}
+              title={reviewCount && fold ? `Looks good · keep all ${items.length}` : `Keep all ${items.length} remaining`}
+              onPress={keepAll}
+            />
             <Button title="Delete the rest" kind="ghost" onPress={deleteAll} />
           </View>
         )}
@@ -342,6 +387,17 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   undo: { color: Colors.lime, fontFamily: Fonts.bold },
+  foldCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    boxShadow: Shadow,
+    padding: 20,
+  },
+  foldTitle: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.ink },
+  foldLink: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.ink, textDecorationLine: 'underline' },
   actions: { gap: 10 },
   list: { padding: 20, paddingBottom: 140, gap: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },

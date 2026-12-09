@@ -19,16 +19,17 @@ export async function prepareImage(uri: string, width?: number) {
 
 /** Send the image to our server route, which asks Claude to read it. */
 export async function parseReceipt(
-  image: { base64: string; mimeType: string },
+  image: { base64: string; mimeType: string } | { base64: string; mimeType: string }[],
   preferences: string[]
 ): Promise<ParseResult> {
+  const images = Array.isArray(image) ? image : [image];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const res = await fetch('/api/parse', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ imageBase64: image.base64, mimeType: image.mimeType, preferences }),
+      body: JSON.stringify({ images, preferences }),
       signal: controller.signal,
     });
     let data: (ParseResult & { error?: string }) | null = null;

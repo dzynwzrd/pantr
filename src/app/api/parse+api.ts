@@ -60,8 +60,13 @@ function friendlyError(status: number): string {
 type Body = {
   imageBase64?: string;
   mimeType?: string;
+  /** A long receipt swept in several overlapping frames, top to bottom. */
+  images?: { base64: string; mimeType?: string }[];
   preferences?: string[];
 };
+
+/** Most frames one sweep may send. */
+const MAX_FRAMES = 8;
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -81,12 +86,21 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid request.' }, { status: 400 });
   }
 
-  const image = body.imageBase64?.replace(/^data:[^;]+;base64,/, '');
-  if (!image) return Response.json({ error: 'No image sent.' }, { status: 400 });
-  if (image.length > MAX_BASE64_BYTES) {
+  const raw = body.images?.length
+    ? body.images.slice(0, MAX_FRAMES)
+    : body.imageBase64
+      ? [{ base64: body.imageBase64, mimeType: body.mimeType }]
+      : [];
+  const frames = raw
+    .filter((f) => typeof f?.base64 === 'string')
+    .map((f) => ({
+      data: f.base64.replace(/^data:[^;]+;base64,/, ''),
+      mediaType: ALLOWED_TYPES.includes(f.mimeType ?? '') ? f.mimeType! : 'image/jpeg',
+    }));
+  if (!frames.length) return Response.json({ error: 'No image sent.' }, { status: 400 });
+  if (frames.reduce((n, f) => n + f.data.length, 0) > MAX_BASE64_BYTES * 2 || frames.some((f) => f.data.length > MAX_BASE64_BYTES)) {
     return Response.json({ error: 'Image too large. Try a closer or smaller photo.' }, { status: 413 });
   }
-  const mediaType = ALLOWED_TYPES.includes(body.mimeType ?? '') ? body.mimeType! : 'image/jpeg';
   const prefs = (body.preferences ?? []).filter((p) => typeof p === 'string').slice(0, 20);
 
   let res: Response;
@@ -109,7 +123,15 @@ export async function POST(request: Request) {
           {
             role: 'user',
             content: [
-              { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
+              ...frames.map((f) => ({ type: 'image', source: { type: 'base64', media_type: f.mediaType, data: f.data } })),
+              ...(frames.length > 1
+                ? [
+                    {
+                      type: 'text',
+                      text: `These ${frames.length} photos are one long receipt, swept from top to bottom. Neighbouring photos overlap: read them as one receipt and list each product line once, in order.`,
+                    },
+                  ]
+                : []),
               {
                 type: 'text',
                 text: prefs.length

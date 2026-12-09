@@ -63,7 +63,7 @@ export const Caps = { textTransform: 'uppercase', letterSpacing: 0.8 } as const;
 /** Card shadow, used instead of borders. */
 export const Shadow = '0 6px 18px rgba(13,13,13,0.07)';
 /** The one open card in a list. */
-export const ShadowRaised = '0 16px 40px rgba(13,13,13,0.16)';
+export const ShadowRaised = '0 10px 18px rgba(13,13,13,0.16)';
 /** Floating nav and scan menu. */
 export const ShadowFloat = '0 10px 30px rgba(13,13,13,0.14)';
 /** The scan button. */
