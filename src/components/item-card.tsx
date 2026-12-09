@@ -9,6 +9,10 @@ import { Colors, Fonts } from '@/constants/theme';
 import { intervalLabel } from '@/lib/predict';
 import type { Category, ParsedItem } from '@/lib/types';
 
+/** The ticket stub: a touch warmer than the white card. */
+const STUB = '#FAF7EE';
+const DASHES = Array.from({ length: 40 }, (_, i) => i);
+
 /** One parsed receipt line: name, amount, correctable tag, restock estimate, flags. */
 export function ItemCard({
   item,
@@ -25,15 +29,32 @@ export function ItemCard({
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(index * 40)}>
       <Card style={styles.card}>
-        {review && (
-          <Pill tone="warn" icon={TriangleAlert}>
-            Review needed
-          </Pill>
-        )}
-        {conflicts.length > 0 && (
-          <Pill tone="danger" icon={TriangleAlert}>
-            Conflicts: {conflicts.join(', ')}
-          </Pill>
+        {(review || conflicts.length > 0) && (
+          // A tinted stub, torn off by a dashed line with notches: the card reads like a ticket.
+          <View style={styles.stub}>
+            <View style={styles.stubPills}>
+              {review && (
+                <Pill tone="warn" icon={TriangleAlert}>
+                  Review needed
+                </Pill>
+              )}
+              {conflicts.length > 0 && (
+                <Pill tone="danger" icon={TriangleAlert}>
+                  Conflicts: {conflicts.join(', ')}
+                </Pill>
+              )}
+            </View>
+            <View style={styles.perf} aria-hidden>
+              <View style={styles.perfTint} />
+              <View style={[styles.notch, { left: -10 }]} />
+              <View style={styles.dashes}>
+                {DASHES.map((i) => (
+                  <View key={i} style={styles.dash} />
+                ))}
+              </View>
+              <View style={[styles.notch, { right: -10 }]} />
+            </View>
+          </View>
         )}
         <View style={{ gap: 4 }}>
           <View style={styles.row}>
@@ -52,7 +73,7 @@ export function ItemCard({
           onChange={onCategory}
           trailing={
             <>
-              <Pill tone="neutral" icon={Clock}>
+              <Pill tone="outline" icon={Clock} tall>
                 Restock in {intervalLabel(item.restockDays)}
               </Pill>
               {item.price != null && <T style={styles.price}>${item.price.toFixed(2)}</T>}
@@ -81,6 +102,29 @@ const styles = StyleSheet.create({
   // Roomy cards: the name on top, then the chips with a bold price anchoring the bottom right.
   card: { padding: 20, gap: 14 },
   spacer: { height: 10 },
+  stub: {
+    marginHorizontal: -20,
+    marginTop: -20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    overflow: 'hidden',
+  },
+  stubPills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    backgroundColor: STUB,
+  },
+  // The tear line sits exactly where the tinted stub meets the white card.
+  perf: { height: 20, justifyContent: 'center' },
+  perfTint: { position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: STUB },
+  dashes: { flexDirection: 'row', gap: 5, marginHorizontal: 16, overflow: 'hidden' },
+  dash: { width: 7, height: 1.5, borderRadius: 1, backgroundColor: 'rgba(13,13,13,0.22)' },
+  // Half-circle bites at each end of the tear line, in the screen colour.
+  notch: { position: 'absolute', top: 0, width: 20, height: 20, borderRadius: 10, backgroundColor: Colors.bg, zIndex: 1 },
   price: { marginLeft: 'auto', fontFamily: Fonts.extrabold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: Colors.ink, fontVariant: ['tabular-nums'] },
   // Warm tint instead of a border, so flagged cards still stand out.
   skeleton: {

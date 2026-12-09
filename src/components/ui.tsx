@@ -78,10 +78,12 @@ export function Button({
   );
 }
 
-export type PillTone = 'neutral' | 'lime' | 'info' | 'success' | 'warn' | 'danger';
+export type PillTone = 'neutral' | 'outline' | 'lime' | 'info' | 'success' | 'warn' | 'danger';
 
 const PILL_TONES: Record<PillTone, { bg: string; ink: string }> = {
   neutral: { bg: Colors.fill, ink: Colors.ink },
+  /** No fill, a thin soft stroke: quiet info that sits beside a control. */
+  outline: { bg: 'transparent', ink: Colors.ink },
   /** Calm facts from PanTree itself, e.g. Restock in 6 days. */
   lime: { bg: Colors.lime, ink: Colors.onLime },
   info: { bg: Colors.infoBg, ink: Colors.infoInk },
@@ -95,14 +97,23 @@ export function Pill({
   children,
   tone = 'neutral',
   icon: Icon,
+  tall,
 }: {
   children: ReactNode;
   tone?: PillTone;
   icon?: IconType;
+  /** 36px tall, to line up with the category dropdown. */
+  tall?: boolean;
 }) {
   const t = PILL_TONES[tone];
   return (
-    <View style={[styles.pill, { backgroundColor: t.bg }]}>
+    <View
+      style={[
+        styles.pill,
+        { backgroundColor: t.bg },
+        tone === 'outline' && styles.pillOutline,
+        tall && { height: 36, paddingHorizontal: 12 },
+      ]}>
       {Icon && <Icon size={14} strokeWidth={2} color={t.ink} />}
       <Text style={[styles.pillText, { color: t.ink }]}>{children}</Text>
     </View>
@@ -168,10 +179,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    height: 28,
     borderRadius: Radius.pill,
     alignSelf: 'flex-start',
   },
+  pillOutline: { borderWidth: 1, borderColor: Colors.border },
   pillText: { fontFamily: Fonts.bold, fontSize: 12, lineHeight: 16 },
   seg: {
     flexDirection: 'row',
