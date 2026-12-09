@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, FeGaussianBlur, Filter, Path, Rect } from 'react-native-svg';
 
 import { Clock, TriangleAlert } from 'lucide-react-native';
 
@@ -17,8 +17,8 @@ const DASHES = Array.from({ length: 40 }, (_, i) => i);
 /** Height of the tear-line row; the notches sit on its centre line. */
 const PERF = 20;
 const NOTCH_R = 10;
-/** Room around the card for the drawn shadow. */
-const PAD = { x: 12, top: 6, bottom: 18 };
+/** Room around the card for the drawn shadow (blur 9 ≈ the 18px card shadow, nudged 6 down). */
+const PAD = { x: 20, top: 16, bottom: 30 };
 
 /** Flagged items (unsure read, or a diet conflict) are drawn as tickets. */
 export function isTicket(item: ParsedItem, conflicts: string[]) {
@@ -57,13 +57,12 @@ function TicketShape({ tearY }: { tearY: number }) {
             <ClipPath id="ticket">
               <Path d={d} />
             </ClipPath>
+            <Filter id="soft" x="-10%" y="-10%" width="120%" height="130%">
+              <FeGaussianBlur stdDeviation={9} />
+            </Filter>
           </Defs>
-          {/* Soft shadow: the same shape, stacked and nudged down. */}
-          {[2, 4, 6, 8, 10].map((dy, i) => (
-            <G key={dy} transform={`translate(0 ${dy})`}>
-              <Path d={d} fill="#0D0D0D" fillOpacity={0.022 - i * 0.003} />
-            </G>
-          ))}
+          {/* Soft shadow: the same shape, blurred and nudged down, like the plain cards' shadow. */}
+          <Path d={d} fill="#0D0D0D" fillOpacity={0.09} filter="url(#soft)" transform="translate(0 6)" />
           <Path d={d} fill={Colors.card} />
           <Rect x={x0} y={y0} width={x1 - x0} height={tearY} fill={STUB} clipPath="url(#ticket)" />
         </Svg>
