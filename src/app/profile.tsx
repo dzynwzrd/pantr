@@ -5,7 +5,7 @@ import { Check, Droplet, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from
 
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
-import { RETAILER_LOGOS } from '@/lib/retailer-logos';
+import { LOGO_FILLS_TILE, RETAILER_LOGOS } from '@/lib/retailer-logos';
 import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
 
@@ -93,10 +93,10 @@ export default function ProfileScreen() {
             return (
               <View key={r.id} style={[styles.storeRow, i > 0 && styles.divider]}>
                 {RETAILER_LOGOS[r.id] ? (
-                  <View style={[styles.mono, styles.logoTile]}>
+                  <View style={[styles.mono, !LOGO_FILLS_TILE[r.id] && styles.logoTile]}>
                     <Image
                       source={RETAILER_LOGOS[r.id]}
-                      style={styles.logo}
+                      style={LOGO_FILLS_TILE[r.id] ? styles.logoFill : styles.logo}
                       resizeMode="contain"
                       accessibilityLabel={`${r.name} logo`}
                     />
@@ -197,6 +197,7 @@ const styles = StyleSheet.create({
   monoOn: { backgroundColor: Colors.lime },
   logoTile: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
   logo: { width: 28, height: 28 },
+  logoFill: { width: 40, height: 40, borderRadius: 12 },
   monoText: {
     fontFamily: Fonts.extrabold,
     fontSize: 14,
