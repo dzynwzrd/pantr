@@ -78,17 +78,19 @@ export function Button({
   );
 }
 
-export type PillTone = 'neutral' | 'info' | 'success' | 'warn' | 'danger';
+export type PillTone = 'neutral' | 'lime' | 'info' | 'success' | 'warn' | 'danger';
 
 const PILL_TONES: Record<PillTone, { bg: string; ink: string }> = {
   neutral: { bg: Colors.fill, ink: Colors.ink },
+  /** Calm facts from PanTree itself, e.g. Restock in 6 days. */
+  lime: { bg: Colors.lime, ink: Colors.onLime },
   info: { bg: Colors.infoBg, ink: Colors.infoInk },
   success: { bg: Colors.successBg, ink: Colors.successInk },
   warn: { bg: Colors.warnBg, ink: Colors.warnInk },
   danger: { bg: Colors.dangerBg, ink: Colors.dangerInk },
 };
 
-/** Status tag. Its colour says how urgent it is; brand lime is never a pill colour. */
+/** Status tag. Lime for calm facts; warn and danger keep their colours for anything urgent. */
 export function Pill({
   children,
   tone = 'neutral',
@@ -136,7 +138,7 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[styles.segItem, active && styles.segItemOn]}>
             {active && dot && <View style={styles.segDot} />}
-            <Text style={[styles.segText, { color: active ? Colors.onPrimary : Colors.inkMuted }]}>{o.label}</Text>
+            <Text style={[styles.segText, { color: active ? Colors.onLime : Colors.inkMuted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -186,13 +188,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segItemOn: { backgroundColor: Colors.primary },
+  segItemOn: { backgroundColor: Colors.lime },
   segDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.lime,
-    boxShadow: `0 0 0 1.5px ${Colors.onPrimary}`,
+    backgroundColor: Colors.onLime,
   },
   segText: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, ...Caps },
   card: {

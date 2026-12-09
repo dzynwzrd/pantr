@@ -52,7 +52,7 @@ export function ItemCard({
           onChange={onCategory}
         />
         <View style={styles.row}>
-          <Pill tone="info" icon={Clock}>
+          <Pill tone="lime" icon={Clock}>
             Restock in {intervalLabel(item.restockDays)}
           </Pill>
           {item.price != null && <T variant="small">${item.price.toFixed(2)}</T>}
