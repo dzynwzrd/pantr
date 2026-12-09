@@ -44,9 +44,15 @@ export function SwipeRow({
   peek,
   peekDelay = 700,
   rounded,
+  bare,
   raised,
   dimmed,
 }: {
+  /**
+   * The child draws its own shape and shadow (e.g. a ticket with cut-outs):
+   * no white backing, no box shadow, no clipping, so the cut-outs stay see-through.
+   */
+  bare?: boolean;
   /** Step back, e.g. while another card is open. */
   dimmed?: boolean;
   /** Lift the card: a stronger shadow, e.g. while it's open. */
@@ -106,19 +112,32 @@ export function SwipeRow({
 
   const row = (
     <GestureDetector gesture={pan} touchAction="pan-y">
-      <View style={[styles.container, rounded && styles.rounded]}>
-        {right && <Panel action={right} side="left" x={x} />}
-        {left && <Panel action={left} side="right" x={x} />}
+      <View style={[styles.container, rounded && styles.rounded, bare && styles.bare]}>
+        {right && <Panel action={right} side="left" x={x} rounded={bare} />}
+        {left && <Panel action={left} side="right" x={x} rounded={bare} />}
         <Animated.View style={rowStyle}>{children}</Animated.View>
       </View>
     </GestureDetector>
   );
   // The shadow sits outside the clipped area so it isn't cut off.
-  return rounded ? <View style={[styles.shadow, raised && styles.raised, dimmed && { opacity: 0.45 }]}>{row}</View> : row;
+  if (!rounded) return row;
+  return (
+    <View style={[bare ? styles.bareWrap : styles.shadow, raised && styles.raised, dimmed && { opacity: 0.45 }]}>{row}</View>
+  );
 }
 
 /** The coloured action behind the card, on the edge the card slides away from. */
-function Panel({ action, side, x }: { action: Action; side: 'left' | 'right'; x: SharedValue<number> }) {
+function Panel({
+  action,
+  side,
+  x,
+  rounded,
+}: {
+  action: Action;
+  side: 'left' | 'right';
+  x: SharedValue<number>;
+  rounded?: boolean;
+}) {
   // Only visible while the card is slid toward this side, so no colour shows at rest.
   const style = useAnimatedStyle(() => ({
     opacity: side === 'left' ? (x.value > 0.5 ? 1 : 0) : x.value < -0.5 ? 1 : 0,
@@ -129,6 +148,7 @@ function Panel({ action, side, x }: { action: Action; side: 'left' | 'right'; x:
         styles.panel,
         side === 'left' ? { left: 0, alignItems: 'flex-start' } : { right: 0, alignItems: 'flex-end' },
         { backgroundColor: action.color },
+        rounded && { borderRadius: Radius.lg },
         style,
       ]}>
       <View style={styles.panelInner}>
@@ -142,6 +162,8 @@ function Panel({ action, side, x }: { action: Action; side: 'left' | 'right'; x:
 const styles = StyleSheet.create({
   container: { overflow: 'hidden' },
   rounded: { borderRadius: 20 },
+  bare: { overflow: 'visible' },
+  bareWrap: { borderRadius: Radius.lg },
   // Panels span the whole row so the colour fills the gap behind the card, edge to edge.
   panel: { position: 'absolute', top: 0, bottom: 0, width: '100%', justifyContent: 'center' },
   panelInner: { width: PANEL_WIDTH, alignItems: 'center', gap: 4 },

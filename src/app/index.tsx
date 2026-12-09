@@ -7,7 +7,7 @@ import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Home } from '@/components/home';
-import { ItemCard, SkeletonCard } from '@/components/item-card';
+import { ItemCard, SkeletonCard, isTicket } from '@/components/item-card';
 import { READING_STAGES, ReadingStatus } from '@/components/reading-status';
 import { SwipeRow } from '@/components/swipe-row';
 import { Button, T } from '@/components/ui';
@@ -261,6 +261,7 @@ export default function ScanScreen() {
           <Animated.View key={line.key} layout={LinearTransition.duration(220)} exiting={FadeOut.duration(160)}>
             <SwipeRow
               rounded
+              bare={isTicket(line, activeConflicts(line.conflicts, preferences))}
               peek={done && i === 0 ? 'scan' : undefined}
               peekDelay={500}
               left={done ? { label: 'Delete', icon: Trash2, color: Colors.danger, onAction: () => remove(line) } : undefined}

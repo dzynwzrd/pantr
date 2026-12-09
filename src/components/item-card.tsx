@@ -1,17 +1,76 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
 import { Clock, TriangleAlert } from 'lucide-react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
 import { Card, Pill, T } from '@/components/ui';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Radius } from '@/constants/theme';
 import { intervalLabel } from '@/lib/predict';
 import type { Category, ParsedItem } from '@/lib/types';
 
 /** The ticket stub: a touch warmer than the white card. */
 const STUB = '#FAF7EE';
 const DASHES = Array.from({ length: 40 }, (_, i) => i);
+/** Height of the tear-line row; the notches sit on its centre line. */
+const PERF = 20;
+const NOTCH_R = 10;
+/** Room around the card for the drawn shadow. */
+const PAD = { x: 12, top: 6, bottom: 18 };
+
+/** Flagged items (unsure read, or a diet conflict) are drawn as tickets. */
+export function isTicket(item: ParsedItem, conflicts: string[]) {
+  return item.confidence === 'low' || conflicts.length > 0;
+}
+
+/**
+ * The ticket's own shape: a rounded card with two half-circle bites on the
+ * tear line, a tinted stub above it and a soft shadow that follows the bites.
+ * Drawn behind the content, so the bites are real holes.
+ */
+function TicketShape({ tearY }: { tearY: number }) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const { w, h } = size;
+  const x0 = PAD.x;
+  const y0 = PAD.top;
+  const x1 = w - PAD.x;
+  const y1 = h - PAD.bottom;
+  const ny = y0 + tearY;
+  const r = Radius.lg;
+  const n = NOTCH_R;
+  const d =
+    `M${x0 + r},${y0} H${x1 - r} A${r},${r} 0 0 1 ${x1},${y0 + r} V${ny - n} ` +
+    `A${n},${n} 0 0 0 ${x1},${ny + n} V${y1 - r} A${r},${r} 0 0 1 ${x1 - r},${y1} ` +
+    `H${x0 + r} A${r},${r} 0 0 1 ${x0},${y1 - r} V${ny + n} A${n},${n} 0 0 0 ${x0},${ny - n} ` +
+    `V${y0 + r} A${r},${r} 0 0 1 ${x0 + r},${y0} Z`;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={styles.shapeBox}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {w > 0 && (
+        <Svg width={w} height={h}>
+          <Defs>
+            <ClipPath id="ticket">
+              <Path d={d} />
+            </ClipPath>
+          </Defs>
+          {/* Soft shadow: the same shape, stacked and nudged down. */}
+          {[2, 4, 6, 8, 10].map((dy, i) => (
+            <G key={dy} transform={`translate(0 ${dy})`}>
+              <Path d={d} fill="#0D0D0D" fillOpacity={0.022 - i * 0.003} />
+            </G>
+          ))}
+          <Path d={d} fill={Colors.card} />
+          <Rect x={x0} y={y0} width={x1 - x0} height={tearY} fill={STUB} clipPath="url(#ticket)" />
+        </Svg>
+      )}
+    </View>
+  );
+}
 
 /** One parsed receipt line: name, amount, correctable tag, restock estimate, flags. */
 export function ItemCard({
@@ -26,34 +85,35 @@ export function ItemCard({
   onCategory: (c: Category) => void;
 }) {
   const review = item.confidence === 'low';
+  const ticket = isTicket(item, conflicts);
+  const [stubH, setStubH] = useState(0);
+
   return (
     <Animated.View entering={FadeInDown.duration(320).delay(index * 40)}>
-      <Card style={styles.card}>
-        {(review || conflicts.length > 0) && (
-          // A tinted stub, torn off by a dashed line with notches: the card reads like a ticket.
-          <View style={styles.stub}>
-            <View style={styles.stubPills}>
+      <Card style={[styles.card, ticket && styles.ticketCard]}>
+        {ticket && stubH > 0 && <TicketShape tearY={stubH - PERF / 2} />}
+        {ticket && (
+          <View style={styles.stub} onLayout={(e) => setStubH(e.nativeEvent.layout.height)}>
+            <View style={styles.flags}>
               {review && (
-                // The stub already says "look at this"; the icon is enough.
-                <View style={styles.reviewBadge} accessibilityRole="image" accessibilityLabel="Review needed">
-                  <TriangleAlert size={15} strokeWidth={2} color={Colors.warnInk} />
+                <View style={styles.flag}>
+                  <TriangleAlert size={14} strokeWidth={2} color={Colors.warnInk} />
+                  <T style={[styles.flagText, { color: Colors.warnInk }]}>Review needed</T>
                 </View>
               )}
               {conflicts.length > 0 && (
-                <Pill tone="danger" icon={TriangleAlert}>
-                  Conflicts: {conflicts.join(', ')}
-                </Pill>
+                <View style={styles.flag}>
+                  <TriangleAlert size={14} strokeWidth={2} color={Colors.dangerInk} />
+                  <T style={[styles.flagText, { color: Colors.dangerInk }]}>Conflicts: {conflicts.join(', ')}</T>
+                </View>
               )}
             </View>
             <View style={styles.perf} aria-hidden>
-              <View style={styles.perfTint} />
-              <View style={[styles.notch, { left: -10 }]} />
               <View style={styles.dashes}>
                 {DASHES.map((i) => (
                   <View key={i} style={styles.dash} />
                 ))}
               </View>
-              <View style={[styles.notch, { right: -10 }]} />
             </View>
           </View>
         )}
@@ -102,33 +162,19 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontFamily: Fonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
   // Roomy cards: the name on top, then the chips with a bold price anchoring the bottom right.
   card: { padding: 20, gap: 14 },
+  // A ticket draws its own background and shadow (TicketShape).
+  ticketCard: { backgroundColor: 'transparent', boxShadow: 'none' },
+  shapeBox: { position: 'absolute', left: -PAD.x, right: -PAD.x, top: -PAD.top, bottom: -PAD.bottom },
   spacer: { height: 10 },
-  reviewBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.warnBg, alignItems: 'center', justifyContent: 'center' },
-  stub: {
-    marginHorizontal: -20,
-    marginTop: -20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    overflow: 'hidden',
-  },
-  stubPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-    backgroundColor: STUB,
-  },
-  // The tear line sits exactly where the tinted stub meets the white card.
-  perf: { height: 20, justifyContent: 'center' },
-  perfTint: { position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: STUB },
-  dashes: { flexDirection: 'row', gap: 5, marginHorizontal: 16, overflow: 'hidden' },
+  stub: { marginHorizontal: -20, marginTop: -20 },
+  flags: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  flag: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  flagText: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18 },
+  // The tear line: its centre is where the stub meets the white card.
+  perf: { height: PERF, justifyContent: 'center' },
+  dashes: { flexDirection: 'row', gap: 5, marginHorizontal: 18, overflow: 'hidden' },
   dash: { width: 7, height: 1.5, borderRadius: 1, backgroundColor: 'rgba(13,13,13,0.22)' },
-  // Half-circle bites at each end of the tear line, in the screen colour.
-  notch: { position: 'absolute', top: 0, width: 20, height: 20, borderRadius: 10, backgroundColor: Colors.bg, zIndex: 1 },
   price: { marginLeft: 'auto', fontFamily: Fonts.extrabold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  // Warm tint instead of a border, so flagged cards still stand out.
   skeleton: {
     borderRadius: 20,
     backgroundColor: 'rgba(13,13,13,0.03)',
