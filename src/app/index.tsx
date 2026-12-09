@@ -404,6 +404,7 @@ const styles = StyleSheet.create({
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 44, height: 58, borderRadius: 6, borderWidth: 1, borderColor: Colors.border },
   count: { fontFamily: Fonts.medium, fontSize: 15, color: Colors.inkMuted },
-  track: { height: 4, borderRadius: 999, backgroundColor: Colors.fill, overflow: 'hidden' },
+  // 32 + the list's 12px gap = 44px of air between the bar and the first card.
+  track: { height: 4, borderRadius: 999, backgroundColor: Colors.fill, overflow: 'hidden', marginBottom: 32 },
   fill: { height: 4, borderRadius: 999, backgroundColor: Colors.ink },
 });
