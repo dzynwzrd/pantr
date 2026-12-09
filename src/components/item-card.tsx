@@ -77,7 +77,7 @@ export function SkeletonCard({ dim }: { dim?: boolean }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  name: { flex: 1, fontFamily: Fonts.displaySemi, fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },
+  name: { flex: 1, fontFamily: Fonts.displaySemi, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
   // Roomy cards: the name on top, then the chips with a bold price anchoring the bottom right.
   card: { padding: 20, gap: 14 },
   spacer: { height: 10 },
