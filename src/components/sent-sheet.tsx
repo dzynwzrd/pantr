@@ -40,7 +40,7 @@ export function SentSheet({ sent, onClose }: { sent: SentInfo | null; onClose: (
               {r.id === 'instacart' ? 'Instacart list' : `${r.name} cart`}
             </T>
             <T style={styles.body}>
-              Check out in the {r.name} app to get them. We’ll mark them bought once the order goes through.
+              Check out in the {r.name} app to get them. I’ll mark them bought once the order goes through.
             </T>
           </View>
           <View style={styles.summary}>

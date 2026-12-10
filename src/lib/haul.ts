@@ -82,10 +82,12 @@ export function buildHaul(
 
   const soon = rows.filter(({ p }) => p.daysLeft <= rows[0].p.daysLeft + 1).slice(0, 2);
   const when = day(soon[0].p.runOut, now);
+  // "Bananas have", "Milk has": a single name ending in s reads as plural.
+  const plural = soon.length > 1 || /s$/i.test(soon[0].item.name);
   const line =
     soon[0].p.daysLeft < 0
-      ? `${names(soon.map(({ item }) => item.name))} ${soon.length === 1 ? 'has' : 'have'} run out.`
-      : `${names(soon.map(({ item }) => item.name))} ${soon.length === 1 ? 'runs' : 'run'} out ${when}.`;
+      ? `${names(soon.map(({ item }) => item.name))} ${plural ? 'have' : 'has'} run out.`
+      : `${names(soon.map(({ item }) => item.name))} ${plural ? 'run' : 'runs'} out ${when}.`;
 
   return {
     rows,
@@ -98,7 +100,7 @@ export function buildHaul(
 
 export type Insight = { id: string; title: string; body: string; kind: 'pace' | 'rhythm' };
 
-/** What PanTree noticed about your habits. At most two, most interesting first. */
+/** What Pantr (the assistant) noticed about your habits. At most two, most interesting first. */
 export function insights(pantry: PantryItem[], now = new Date()): Insight[] {
   const out: Insight[] = [];
   for (const item of pantry) {
@@ -112,7 +114,7 @@ export function insights(pantry: PantryItem[], now = new Date()): Insight[] {
         id: `pace-${item.id}`,
         kind: 'pace',
         title: `${item.name} ${item.name.endsWith('s') ? 'are' : 'is'} going faster lately.`,
-        body: `Every ${last} days now, not ${before}. We moved the restock up.`,
+        body: `Every ${last} days now, not ${before}. I moved the restock up.`,
       });
     }
   }
@@ -126,7 +128,7 @@ export function insights(pantry: PantryItem[], now = new Date()): Insight[] {
       id: `rhythm-${item.id}`,
       kind: 'rhythm',
       title: `You go through ${item.name} every ${p.intervalDays} days.`,
-      body: `Learned from ${p.basedOn} buys. It’ll be on the haul before it runs out.`,
+      body: `Learned from ${p.basedOn} buys. I’ll put it on the haul before it runs out.`,
     });
   }
   return out.slice(0, 2);

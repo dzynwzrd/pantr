@@ -234,7 +234,7 @@ export default function CartScreen() {
           <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
             <T variant="heading">Nothing here yet</T>
             <T variant="small" style={{ textAlign: 'center' }}>
-              Scan a receipt and PanTree stages what you’ll run out of next.
+              Scan a receipt and I’ll line up what you’ll run out of next.
             </T>
           </Card>
         ) : (
@@ -314,7 +314,7 @@ export default function CartScreen() {
                             <T variant="small" style={{ textAlign: 'center' }}>
                               {r.id === 'instacart'
                                 ? 'No direct link to this store, so the list goes to Instacart.'
-                                : `Connect once and PanTree fills your ${r.name} cart.`}
+                                : `Connect once and I’ll fill your ${r.name} cart.`}
                             </T>
                           )}
                         </View>

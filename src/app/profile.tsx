@@ -38,7 +38,7 @@ export default function ProfileScreen() {
           <TextInput
             value={name ?? ''}
             onChangeText={setName}
-            placeholder="So PanTree can greet you"
+            placeholder="So Pantr can greet you"
             placeholderTextColor={Colors.inkMuted}
             autoCapitalize="words"
             autoComplete="given-name"
@@ -77,7 +77,7 @@ export default function ProfileScreen() {
         <View style={styles.note}>
           <Lock size={16} strokeWidth={STROKE} color={Colors.inkMuted} style={{ marginTop: 2 }} />
           <T variant="small" style={{ flex: 1 }}>
-            Only you see this. PanTree uses it to flag conflicting items before your cart goes out, and never guesses
+            Only you see this. Pantr uses it to flag conflicting items before your cart goes out, and never guesses
             health details from your purchases.
           </T>
         </View>

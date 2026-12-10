@@ -92,7 +92,7 @@ export function sampleSavings(): SavingsEntry[] {
       kind: 'waste',
       amount: 5.29,
       label: 'Skipped extra yogurt',
-      detail: 'You still had a tub, so we left it off',
+      detail: 'You still had a tub, so I left it off',
     },
     { at: ago(2), kind: 'store', amount: 4.8, label: 'Bananas at Kroger', detail: 'Instead of Target, 4 times' },
   ];

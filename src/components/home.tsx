@@ -34,7 +34,7 @@ const STEPS: { title: string; body: string; icon: IconType }[] = [
   { title: 'Sort the items', body: 'Swipe right to keep, left to delete.', icon: ArrowLeftRight },
   {
     title: 'Restock on time',
-    body: 'PanTree learns how fast you use things and stages your next haul.',
+    body: 'I learn how fast you use things and line up your next haul.',
     icon: RefreshCw,
   },
 ];
@@ -78,7 +78,7 @@ function HaulHero({
           <View style={styles.limeDot} />
           <T style={styles.eyebrow}>Next haul · ready</T>
         </View>
-        <T style={styles.heroMeta}>Built for you</T>
+        <T style={styles.heroMeta}>Built by Pantr</T>
       </View>
       <View style={styles.bigRow}>
         <T style={styles.bigNum}>{n}</T>
@@ -148,7 +148,7 @@ function StockedHero({ rows, now }: { rows: Row[]; now: Date }) {
       </View>
       <View style={{ gap: 6 }}>
         <T style={styles.stockedTitle}>Nothing to buy yet</T>
-        <T style={styles.heroLine}>Your pantry’s looking smug. We’ll build the next haul when it’s time.</T>
+        <T style={styles.heroLine}>Your pantry’s looking smug. I’ll build the next haul when it’s time.</T>
       </View>
       <View style={styles.week} accessibilityLabel="Run-outs this week">
         {days.map(({ date, count }, i) => (
@@ -180,7 +180,7 @@ function Noticed({ now }: { now: Date }) {
   if (list.length === 0) return null;
   return (
     <View style={{ gap: 12 }}>
-      <T variant="section">PanTree noticed</T>
+      <T variant="section">Pantr noticed</T>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

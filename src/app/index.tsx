@@ -485,7 +485,7 @@ export default function ScanScreen() {
             </T>
             <T variant="small" style={{ textAlign: "center" }}>
               {kept > 0
-                ? "Kept items are in your pantry. PanTree stages them in the Cart as they run low."
+                ? "Kept items are in your pantry. I’ll put them in the Cart as they run low."
                 : "Nothing was kept from this receipt."}
             </T>
             {kept > 0 && (
