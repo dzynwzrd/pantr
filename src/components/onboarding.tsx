@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   Camera,
   Check,
+  ChevronLeft,
   Image as ImageIcon,
   ListChecks,
   Lock,
@@ -14,9 +15,18 @@ import {
   Tag,
   TrendingUp,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInLeft,
+  FadeInRight,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PREF_ICONS } from '@/components/pref-icons';
@@ -39,6 +49,13 @@ export function Onboarding() {
   const store = useStore();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
+  // Which way the last move went, so content slides in from the right side.
+  const [dir, setDir] = useState<1 | -1>(1);
+  // Welcome stays mounted as a curtain until it has lifted away.
+  const [curtain, setCurtain] = useState(true);
+  const lift = useSharedValue(0);
+  const fade = useSharedValue(1);
+  const [height, setHeight] = useState(800);
   const [name, setName] = useState(store.name ?? '');
   const [email, setEmail] = useState(true);
   const [stores, setStores] = useState(true);
@@ -46,56 +63,49 @@ export function Onboarding() {
   const [goal, setGoal] = useState<Goal>({ kind: 'budget', amount: 400 });
   const [notify, setNotify] = useState<NotifyPrefs>(store.notify ?? DEFAULT_NOTIFY);
 
-  const next = () => setStep((s) => s + 1);
+  const next = () => {
+    setDir(1);
+    setStep((s) => s + 1);
+  };
+  const back = () => {
+    setDir(-1);
+    setStep((s) => Math.max(1, s - 1));
+  };
+
+  /** Lift the welcome away like a curtain, revealing step 1 underneath. */
+  function start() {
+    setDir(1);
+    setStep(1);
+    lift.set(
+      withTiming(1, { duration: 520, easing: Easing.inOut(Easing.cubic) }, (done) => {
+        if (done) scheduleOnRN(setCurtain, false);
+      }),
+    );
+  }
+
+  const curtainStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -lift.get() * height }],
+    borderBottomLeftRadius: 40 * lift.get(),
+    borderBottomRightRadius: 40 * lift.get(),
+  }));
+  const layerStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
 
   /** Save what they picked (skipped steps keep the defaults) and land on Home. */
   function finish(action?: 'camera' | 'upload' | 'sample') {
+    fade.set(
+      withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }, (done) => {
+        if (done) scheduleOnRN(commit, action);
+      }),
+    );
+  }
+
+  function commit(action?: 'camera' | 'upload' | 'sample') {
     if (name.trim()) store.setName(name.trim());
     store.setSources({ email, reminders });
     if (stores && !store.connected.includes('kroger')) store.toggleConnected('kroger');
     store.setNotify(notify);
     store.setOnboarded(true);
     router.navigate(action ? { pathname: '/', params: { action } } : '/');
-  }
-
-  if (step === 0) {
-    return (
-      <View style={[styles.layer, { backgroundColor: Colors.hero }]}>
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={styles.welcome}>
-            <View style={styles.mark}>
-              <T style={styles.markText}>P</T>
-            </View>
-            <T style={styles.hello}>
-              Hi, I’m <T style={[styles.hello, { color: Colors.lime }]}>Pantr.</T>
-            </T>
-            <T style={styles.welcomeSub}>
-              I keep tabs on your kitchen, so you never stand in an aisle going “wait, do we have eggs?”
-            </T>
-            <View style={{ gap: 16, paddingTop: 8 }}>
-              {(
-                [
-                  [TrendingUp, 'I notice how fast you go through stuff'],
-                  [ShoppingBasket, 'I build your haul before the milk runs dry'],
-                  [Tag, 'I sniff out the cheaper store'],
-                ] as [IconType, string][]
-              ).map(([Icon, text]) => (
-                <View key={text} style={styles.promise}>
-                  <Icon size={20} strokeWidth={STROKE} color={Colors.lime} />
-                  <T style={styles.promiseText}>{text}</T>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
-            <Pressable accessibilityRole="button" onPress={next} style={styles.lightBtn}>
-              <T style={styles.lightBtnText}>Get Started</T>
-            </Pressable>
-            <T style={styles.fine}>Takes a minute. Skip whatever you like.</T>
-          </View>
-        </SafeAreaView>
-      </View>
-    );
   }
 
   let title = '';
@@ -311,14 +321,63 @@ export function Onboarding() {
   }
 
   const last = step >= STEPS;
+  const shown = Math.max(1, step);
+  const enter = (delay: number) =>
+    (dir === 1 ? FadeInRight : FadeInLeft)
+      .duration(320)
+      .delay(delay + (step === 1 && dir === 1 ? 220 : 0))
+      .easing(Easing.out(Easing.cubic));
+
+  const welcome = curtain ? (
+    <Animated.View style={[styles.layer, styles.curtain, curtainStyle]} pointerEvents={step === 0 ? 'auto' : 'none'}>
+      <SafeAreaView style={{ flex: 1 }}>
+        <View style={styles.welcome}>
+          <View style={styles.mark}>
+            <T style={styles.markText}>P</T>
+          </View>
+          <T style={styles.hello}>
+            Hi, I’m <T style={[styles.hello, { color: Colors.lime }]}>Pantr.</T>
+          </T>
+          <T style={styles.welcomeSub}>
+            I keep tabs on your kitchen, so you never stand in an aisle going “wait, do we have eggs?”
+          </T>
+          <View style={{ gap: 16, paddingTop: 8 }}>
+            {(
+              [
+                [TrendingUp, 'I notice how fast you go through stuff'],
+                [ShoppingBasket, 'I build your haul before the milk runs dry'],
+                [Tag, 'I sniff out the cheaper store'],
+              ] as [IconType, string][]
+            ).map(([Icon, text]) => (
+              <View key={text} style={styles.promise}>
+                <Icon size={20} strokeWidth={STROKE} color={Colors.lime} />
+                <T style={styles.promiseText}>{text}</T>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
+          <Pressable accessibilityRole="button" onPress={start} style={styles.lightBtn}>
+            <T style={styles.lightBtnText}>Get Started</T>
+          </Pressable>
+          <T style={styles.fine}>Takes a minute. Skip whatever you like.</T>
+        </View>
+      </SafeAreaView>
+    </Animated.View>
+  ) : null;
 
   return (
-    <View style={styles.layer}>
+    <Animated.View style={[styles.layer, layerStyle]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <View style={styles.top}>
-          <View style={styles.bars} accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of ${STEPS}`}>
+          {step > 1 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={10}>
+              <ChevronLeft size={24} strokeWidth={STROKE} color={Colors.ink} />
+            </Pressable>
+          ) : null}
+          <View style={styles.bars} accessibilityRole="progressbar" accessibilityLabel={`Step ${shown} of ${STEPS}`}>
             {Array.from({ length: STEPS }, (_, i) => (
-              <View key={i} style={[styles.bar, i < step && { backgroundColor: Colors.ink }]} />
+              <Bar key={i} on={i < shown} />
             ))}
           </View>
           {!last && (
@@ -327,22 +386,22 @@ export function Onboarding() {
             </Pressable>
           )}
         </View>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Animated.View key={step} entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={{ gap: 28 }}>
-            <View style={{ gap: 8 }}>
+        <ScrollView key={shown} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <View style={{ gap: 28 }}>
+            <Animated.View entering={enter(0)} style={{ gap: 8 }}>
               <T style={styles.title}>{title}</T>
               <T style={styles.sub}>{sub}</T>
-            </View>
-            {body}
-          </Animated.View>
+            </Animated.View>
+            <Animated.View entering={enter(70)}>{body}</Animated.View>
+          </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
           {last ? (
-            <View style={{ gap: 10 }}>
+            <Animated.View key="last" entering={FadeIn.duration(260).delay(120)} style={{ gap: 10 }}>
               <Button icon={Camera} title="Scan a Receipt" onPress={() => finish('camera')} />
               <Button icon={ImageIcon} title="Upload a Screenshot" kind="secondary" onPress={() => finish('upload')} />
               <Button icon={Sparkles} title="Try a Sample Receipt" kind="ghost" onPress={() => finish('sample')} />
-            </View>
+            </Animated.View>
           ) : (
             <>
               <Button title={primary} onPress={onPrimary} />
@@ -351,6 +410,21 @@ export function Onboarding() {
           )}
         </View>
       </SafeAreaView>
+      {welcome}
+    </Animated.View>
+  );
+}
+
+/** One progress segment; the ink fill grows in rather than snapping. */
+function Bar({ on }: { on: boolean }) {
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.set(withTiming(on ? 1 : 0, { duration: 360, easing: Easing.out(Easing.cubic) }));
+  }, [on, p]);
+  const fill = useAnimatedStyle(() => ({ width: `${p.get() * 100}%` }));
+  return (
+    <View style={styles.bar}>
+      <Animated.View style={[styles.barFill, fill]} />
     </View>
   );
 }
@@ -420,6 +494,7 @@ function ReceiptDoodle() {
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100, backgroundColor: Colors.bg },
+  curtain: { backgroundColor: Colors.hero, zIndex: 2 },
   welcome: { flex: 1, paddingHorizontal: 28, paddingTop: 72, gap: 28 },
   mark: {
     width: 56,
@@ -451,7 +526,8 @@ const styles = StyleSheet.create({
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 16, minHeight: 60 },
   bars: { flex: 1, flexDirection: 'row', gap: 6 },
-  bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(13,13,13,0.12)' },
+  bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(13,13,13,0.12)', overflow: 'hidden' },
+  barFill: { height: 4, borderRadius: 2, backgroundColor: Colors.ink },
   skip: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.ink },
   body: { padding: 20, paddingTop: 12, paddingBottom: 24 },
   title: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.7, color: Colors.ink },
