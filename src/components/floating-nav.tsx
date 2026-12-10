@@ -1,9 +1,20 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { type TabTriggerSlotProps } from 'expo-router/ui';
 import { Camera, ClipboardList, House, Image as ImageIcon, ScanLine, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react-native';
-import { useState, type ComponentType } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, ShadowFab, ShadowFloat } from '@/constants/theme';
@@ -14,26 +25,86 @@ type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: num
 const ICON = { size: 23, strokeWidth: 1.75 };
 const BAR_HEIGHT = 60;
 
+const BTN_W = 52;
+const GAP = 4;
+const PAD = 8;
+const EASE = Easing.out(Easing.cubic);
+
 /** One icon button in the floating bar. TabTrigger passes `isFocused` in. */
 export function NavButton({
   icon: Icon,
   label,
   isFocused,
   ref,
+  onPressIn,
+  onPressOut,
   ...props
 }: TabTriggerSlotProps & { icon: IconType; label: string }) {
-    return (
-      <Pressable
-        ref={ref as never}
-        {...props}
-        accessibilityRole="tab"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: isFocused }}
-        style={[styles.navBtn, isFocused && styles.navBtnActive]}>
+  const press = useSharedValue(1);
+  const pop = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    // Skip the first render so the active icon doesn't bounce on launch.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (isFocused)
+      pop.set(withSequence(withTiming(1.14, { duration: 140, easing: EASE }), withTiming(1, { duration: 220, easing: EASE })));
+  }, [isFocused, pop]);
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.get() * pop.get() }] }));
+  return (
+    <Pressable
+      ref={ref as never}
+      {...props}
+      onPressIn={(e) => {
+        press.set(withTiming(0.86, { duration: 90 }));
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        press.set(withTiming(1, { duration: 180, easing: EASE }));
+        onPressOut?.(e);
+      }}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isFocused }}
+      style={styles.navBtn}>
+      <Animated.View style={iconStyle}>
         <Icon {...ICON} color={isFocused ? Colors.ink : Colors.inkMuted} />
-        {isFocused && <View style={styles.dot} />}
-      </Pressable>
-    );
+      </Animated.View>
+      {isFocused && <Animated.View entering={ZoomIn.duration(220).delay(80)} style={styles.dot} />}
+    </Pressable>
+  );
+}
+
+/** Index of the tab for a path, so the indicator and screens know where we are. */
+export function useTabIndex() {
+  const path = usePathname();
+  const i = NAV_TABS.findIndex((t) => t.href === path);
+  return i < 0 ? 0 : i;
+}
+
+/**
+ * The grey pill behind the active icon. It glides between tabs, the leading
+ * edge a touch ahead of the trailing one so it stretches slightly as it goes.
+ */
+export function NavIndicator() {
+  const index = useTabIndex();
+  const x = (i: number) => PAD + i * (BTN_W + GAP);
+  const left = useSharedValue(x(index));
+  const right = useSharedValue(x(index) + BTN_W);
+  const prev = useRef(index);
+  useEffect(() => {
+    if (prev.current === index) return;
+    const forward = index > prev.current;
+    prev.current = index;
+    const fast = { duration: 240, easing: EASE };
+    const slow = { duration: 380, easing: EASE };
+    left.set(withTiming(x(index), forward ? slow : fast));
+    right.set(withTiming(x(index) + BTN_W, forward ? fast : slow));
+  }, [index, left, right]);
+  const style = useAnimatedStyle(() => ({ left: left.get(), width: right.get() - left.get() }));
+  return <Animated.View pointerEvents="none" style={[styles.indicator, style]} />;
 }
 
 /**
@@ -117,20 +188,26 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: GAP,
+    paddingHorizontal: PAD,
     borderRadius: 999,
     backgroundColor: 'rgba(251,251,248,0.96)',
     boxShadow: ShadowFloat,
   },
   navBtn: {
-    width: 52,
+    width: BTN_W,
     height: 44,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navBtnActive: { backgroundColor: Colors.fill },
+  indicator: {
+    position: 'absolute',
+    top: (BAR_HEIGHT - 44) / 2,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.fill,
+  },
   dot: {
     position: 'absolute',
     bottom: 4,
