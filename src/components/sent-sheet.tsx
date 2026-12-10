@@ -1,5 +1,6 @@
 import { Check, ExternalLink } from 'lucide-react-native';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StoreLogo } from '@/components/store-logo';
@@ -17,10 +18,18 @@ export function SentSheet({ sent, onClose }: { sent: SentInfo | null; onClose: (
   const n = sent?.names.length ?? 0;
   const summary = n <= 3 ? sent?.names.join(', ') : `${sent?.names.slice(0, 3).join(', ')} and ${n - 3} more`;
   return (
-    <Modal visible={!!sent} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
-      {sent && r && (
-        <View style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]} accessibilityViewIsModal>
+    // Drawn inside the app (not a Modal) so it stays inside the phone frame on web.
+    sent &&
+    r && (
+      <View style={styles.layer}>
+        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={styles.scrim}>
+          <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
+        </Animated.View>
+        <Animated.View
+          entering={SlideInDown.duration(280)}
+          exiting={SlideOutDown.duration(200)}
+          style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]}
+          accessibilityViewIsModal>
           <View style={styles.handle} />
           <View style={styles.tick}>
             <Check size={28} strokeWidth={2.25} color={Colors.onLime} />
@@ -59,14 +68,15 @@ export function SentSheet({ sent, onClose }: { sent: SentInfo | null; onClose: (
             />
             <Button title="Done" kind="ghost" onPress={onClose} />
           </View>
-        </View>
-      )}
-    </Modal>
+        </Animated.View>
+      </View>
+    )
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13,13,13,0.45)' },
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50 },
+  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(13,13,13,0.45)' },
   sheet: {
     position: 'absolute',
     left: 0,

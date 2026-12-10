@@ -1,5 +1,6 @@
 import { ChevronLeft } from 'lucide-react-native';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { SlideInRight, SlideOutRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card, STROKE, T } from '@/components/ui';
@@ -53,63 +54,66 @@ export function SavingsScreen({ visible, onClose }: { visible: boolean; onClose:
   const left = Math.max(0, goal.amount - m.total);
   const wins = [...m.entries].sort((a, b) => b.amount - a.amount);
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.list}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onClose}
-            hitSlop={8}
-            style={styles.back}>
-            <ChevronLeft size={24} strokeWidth={STROKE} color={Colors.ink} />
-          </Pressable>
-          <View style={{ gap: 6 }}>
-            <T variant="section">Saved in {month}</T>
-            <T style={styles.big}>{money(m.total)}</T>
-            <T style={styles.sub}>
-              {left > 0
-                ? `${money(left)} to go for your ${money(goal.amount)} goal.`
-                : `You hit your ${money(goal.amount)} goal. Nice.`}
-            </T>
-          </View>
-          <Card style={{ padding: 20, gap: 14 }}>
-            <SavingsBar store={m.store} waste={m.waste} goal={goal.amount} height={14} />
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T style={styles.split}>{money(m.store)}</T>
-                <Legend color={Colors.ink} label="Cheaper stores" value="" />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T style={styles.split}>{money(m.waste)}</T>
-                <Legend color={OLIVE} label="Nothing wasted" value="" />
-              </View>
-            </View>
-          </Card>
-          {wins.length > 0 && (
-            <View>
-              <T variant="section" style={{ paddingBottom: 6 }}>
-                Biggest wins this month
+    // Drawn inside the app (not a Modal) so it stays inside the phone frame on web.
+    visible && (
+      <Animated.View entering={SlideInRight.duration(260)} exiting={SlideOutRight.duration(200)} style={styles.layer}>
+        <SafeAreaView style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.list}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={onClose}
+              hitSlop={8}
+              style={styles.back}>
+              <ChevronLeft size={24} strokeWidth={STROKE} color={Colors.ink} />
+            </Pressable>
+            <View style={{ gap: 6 }}>
+              <T variant="section">Saved in {month}</T>
+              <T style={styles.big}>{money(m.total)}</T>
+              <T style={styles.sub}>
+                {left > 0
+                  ? `${money(left)} to go for your ${money(goal.amount)} goal.`
+                  : `You hit your ${money(goal.amount)} goal. Nice.`}
               </T>
-              {wins.map((w, i) => (
-                <View key={`${w.at}-${i}`} style={styles.win}>
-                  <View style={[styles.dot, { backgroundColor: w.kind === 'store' ? Colors.ink : OLIVE }]} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T variant="label">{w.label}</T>
-                    {!!w.detail && <T variant="small">{w.detail}</T>}
-                  </View>
-                  <T style={styles.amount}>{money(w.amount)}</T>
-                </View>
-              ))}
             </View>
-          )}
-          <View style={styles.allTime}>
-            <T style={{ fontFamily: Fonts.medium, fontSize: 14 }}>All time</T>
-            <T style={styles.amount}>{money(m.all)}</T>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+            <Card style={{ padding: 20, gap: 14 }}>
+              <SavingsBar store={m.store} waste={m.waste} goal={goal.amount} height={14} />
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T style={styles.split}>{money(m.store)}</T>
+                  <Legend color={Colors.ink} label="Cheaper stores" value="" />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T style={styles.split}>{money(m.waste)}</T>
+                  <Legend color={OLIVE} label="Nothing wasted" value="" />
+                </View>
+              </View>
+            </Card>
+            {wins.length > 0 && (
+              <View>
+                <T variant="section" style={{ paddingBottom: 6 }}>
+                  Biggest wins this month
+                </T>
+                {wins.map((w, i) => (
+                  <View key={`${w.at}-${i}`} style={styles.win}>
+                    <View style={[styles.dot, { backgroundColor: w.kind === 'store' ? Colors.ink : OLIVE }]} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T variant="label">{w.label}</T>
+                      {!!w.detail && <T variant="small">{w.detail}</T>}
+                    </View>
+                    <T style={styles.amount}>{money(w.amount)}</T>
+                  </View>
+                ))}
+              </View>
+            )}
+            <View style={styles.allTime}>
+              <T style={{ fontFamily: Fonts.medium, fontSize: 14 }}>All time</T>
+              <T style={styles.amount}>{money(m.all)}</T>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </Animated.View>
+    )
   );
 }
 
@@ -119,6 +123,7 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   legendLabel: { flex: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: Colors.ink },
   legendValue: { fontFamily: Fonts.extrabold, fontSize: 14, lineHeight: 20, color: Colors.ink },
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, backgroundColor: Colors.bg },
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 60, gap: 24 },
   back: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },

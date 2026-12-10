@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -247,9 +247,17 @@ export function Home({
   onCamera: () => void;
   onSample: () => void;
 }) {
-  const { pantry, name, connected, sentHaul, toggleConnected, sendHaul } = useStore();
+  const { pantry, name, connected, sentHaul, toggleConnected, sendHaul, setScanBusy } = useStore();
   const [sent, setSent] = useState<SentInfo | null>(null);
   const [savingsOpen, setSavingsOpen] = useState(false);
+  // The floating nav and scan button step aside while the sheet or savings screen is up.
+  const overlay = !!sent || savingsOpen;
+  useEffect(() => {
+    if (overlay) {
+      setScanBusy(true);
+      return () => setScanBusy(false);
+    }
+  }, [overlay, setScanBusy]);
   const now = new Date();
   const today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
