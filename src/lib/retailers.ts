@@ -22,6 +22,8 @@ export type Retailer = {
   blurb: string;
   /** Button label once connected. */
   send: string;
+  /** Where "Open <store>" goes after sending. */
+  cartUrl: string;
 };
 
 export const RETAILERS: Retailer[] = [
@@ -31,6 +33,7 @@ export const RETAILERS: Retailer[] = [
     mono: 'IC',
     blurb: 'Any store near you. You pick at checkout.',
     send: 'Export to Instacart',
+    cartUrl: 'https://www.instacart.com/store',
   },
   {
     id: 'kroger',
@@ -38,6 +41,7 @@ export const RETAILERS: Retailer[] = [
     mono: 'KR',
     blurb: 'Also Ralphs, Fred Meyer, King Soopers and more.',
     send: 'Send to Kroger Cart',
+    cartUrl: 'https://www.kroger.com/cart',
   },
   {
     id: 'walmart',
@@ -45,6 +49,7 @@ export const RETAILERS: Retailer[] = [
     mono: 'WM',
     blurb: 'Pickup or delivery.',
     send: 'Send to Walmart Cart',
+    cartUrl: 'https://www.walmart.com/cart',
   },
 ];
 

@@ -1,16 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import type { SavingsEntry, SentHaul } from './haul';
 import type { RetailerId } from './retailers';
 import type { Category, PantryItem, ParsedItem } from './types';
 
-export const PREFERENCE_OPTIONS = [
-  'Nut allergy',
-  'Gluten-free',
-  'Dairy-free',
-  'Vegetarian',
-  'Low sodium',
-] as const;
+export const PREFERENCE_OPTIONS = ['Nut allergy', 'Gluten-free', 'Dairy-free', 'Vegetarian', 'Low sodium'] as const;
 
 type State = {
   pantry: PantryItem[];
@@ -19,16 +14,21 @@ type State = {
   name?: string;
   /** Stores whose carts PanTree can fill (mocked in this build). */
   connected?: RetailerId[];
+  /** The last haul sent to a store; its items stay out of the next one until bought. */
+  sentHaul?: SentHaul;
+  /** Every saving PanTree found, for the savings card. */
+  savings?: SavingsEntry[];
+  /** Monthly goal. Defaults to saving $60. */
+  goal?: Goal;
 };
+
+export type Goal = { kind: 'savings' | 'budget'; amount: number };
+export const DEFAULT_GOAL: Goal = { kind: 'savings', amount: 60 };
 
 type Store = State & {
   ready: boolean;
   /** Add parsed receipt items. `daysAgoHistory` back-fills earlier purchases (demo data). */
-  addReceipt: (
-    items: ParsedItem[],
-    store: string | null,
-    daysAgoHistory?: Record<string, number[]>,
-  ) => void;
+  addReceipt: (items: ParsedItem[], store: string | null, daysAgoHistory?: Record<string, number[]>) => void;
   setCategory: (id: string, category: Category) => void;
   removeItem: (id: string) => void;
   /** Swipe right = "added", swipe left = "skipped", undefined = back to the prediction. */
@@ -37,6 +37,16 @@ type Store = State & {
   setName: (name: string) => void;
   connected: RetailerId[];
   toggleConnected: (id: RetailerId) => void;
+  sentHaul?: SentHaul;
+  savings: SavingsEntry[];
+  goal: Goal;
+  setGoal: (goal: Goal) => void;
+  /** Send the haul to a store: remembers it and logs the saving. */
+  sendHaul: (haul: SentHaul) => void;
+  /** Demo data: seed past savings once, if there are none yet. */
+  seedSavings: (entries: SavingsEntry[]) => void;
+  /** Demo control: move every date back, as if `days` had passed. */
+  timeTravel: (days: number) => void;
   /** True while a receipt is being read or sorted; hides the scan button. */
   scanBusy: boolean;
   setScanBusy: (busy: boolean) => void;
@@ -72,6 +82,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       connected: state.connected ?? [],
+      savings: state.savings ?? [],
+      goal: state.goal ?? DEFAULT_GOAL,
       ready,
       scanBusy,
       setScanBusy,
@@ -80,9 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const pantry = [...s.pantry];
           const today = new Date().toISOString();
           for (const it of items) {
-            const past = (history?.[it.name] ?? []).map((d) =>
-              new Date(Date.now() - d * DAY).toISOString(),
-            );
+            const past = (history?.[it.name] ?? []).map((d) => new Date(Date.now() - d * DAY).toISOString());
             const i = pantry.findIndex((p) => norm(p.name) === norm(it.name));
             if (i >= 0) {
               const prev = pantry[i];
@@ -111,7 +121,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               });
             }
           }
-          return { ...s, pantry };
+          const bought = new Set(
+            pantry.filter((p) => items.some((it) => norm(it.name) === norm(p.name))).map((p) => p.id),
+          );
+          const sentHaul = s.sentHaul && { ...s.sentHaul, ids: s.sentHaul.ids.filter((id) => !bought.has(id)) };
+          return { ...s, pantry, sentHaul: sentHaul && sentHaul.ids.length > 0 ? sentHaul : undefined };
         }),
       setCategory: (id, category) =>
         setState((s) => ({
@@ -129,6 +143,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           pantry: s.pantry.map((p) => (p.id === id ? { ...p, haul } : p)),
         })),
       setName: (name) => setState((s) => ({ ...s, name })),
+      setGoal: (goal) => setState((s) => ({ ...s, goal })),
+      sendHaul: (haul) =>
+        setState((s) => ({
+          ...s,
+          sentHaul: haul,
+          savings: [
+            ...(s.savings ?? []),
+            {
+              at: haul.at,
+              kind: 'store',
+              amount: haul.savings,
+              label: `Haul sent to ${haul.retailer === 'instacart' ? 'Instacart' : haul.retailer === 'kroger' ? 'Kroger' : 'Walmart'}`,
+              detail: `${haul.ids.length} items, cheapest store for the list`,
+            },
+          ],
+        })),
+      seedSavings: (entries) => setState((s) => ((s.savings ?? []).length > 0 ? s : { ...s, savings: entries })),
+      timeTravel: (days) =>
+        setState((s) => {
+          const back = (iso: string) => new Date(new Date(iso).getTime() - days * DAY).toISOString();
+          return {
+            ...s,
+            pantry: s.pantry.map((p) => ({ ...p, purchases: p.purchases.map(back) })),
+            sentHaul: s.sentHaul && { ...s.sentHaul, at: back(s.sentHaul.at) },
+          };
+        }),
       toggleConnected: (id) =>
         setState((s) => {
           const c = s.connected ?? [];
@@ -144,7 +184,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ? s.preferences.filter((p) => p !== pref)
             : [...s.preferences, pref],
         })),
-      clearPantry: () => setState((s) => ({ ...s, pantry: [] })),
+      clearPantry: () => setState((s) => ({ ...s, pantry: [], sentHaul: undefined, savings: [] })),
     }),
     [state, ready, scanBusy],
   );

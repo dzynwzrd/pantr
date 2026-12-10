@@ -19,7 +19,7 @@ import { READING_STAGES, ReadingStatus } from "@/components/reading-status";
 import { SwipeRow } from "@/components/swipe-row";
 import { Button, T } from "@/components/ui";
 import { Colors, Fonts, Shadow } from "@/constants/theme";
-import { SAMPLE_HISTORY, SAMPLE_RECEIPT } from "@/lib/sample";
+import { SAMPLE_HISTORY, SAMPLE_RECEIPT, sampleSavings } from "@/lib/sample";
 import { parseReceipt, prepareImage } from "@/lib/scan";
 import { activeConflicts, useStore } from "@/lib/store";
 import type { Category, ParsedItem, ParseResult } from "@/lib/types";
@@ -39,7 +39,7 @@ const STAGE_MS = 2200;
 const SLOW_MS = 14000;
 
 export default function ScanScreen() {
-  const { preferences, addReceipt, setScanBusy } = useStore();
+  const { preferences, addReceipt, setScanBusy, seedSavings } = useStore();
   // The floating scan button navigates here with ?action=camera|upload|sample.
   // The param is cleared once handled, so picking the same action again still fires.
   const { action } = useLocalSearchParams<{ action?: string }>();
@@ -181,6 +181,7 @@ export default function ScanScreen() {
   function keep(line: Line) {
     const index = items.findIndex((l) => l.key === line.key);
     addReceipt([line], store, history);
+    if (isSample) seedSavings(sampleSavings());
     setItems((list) => list.filter((l) => l.key !== line.key));
     setShown((n) => n - 1);
     setKept((n) => n + 1);
@@ -208,6 +209,7 @@ export default function ScanScreen() {
   function keepAll() {
     setConfirmDiscard(false);
     addReceipt(items, store, history);
+    if (isSample) seedSavings(sampleSavings());
     setKept((n) => n + items.length);
     setItems([]);
     setShown(0);
@@ -500,8 +502,12 @@ export default function ScanScreen() {
               icon={ScanLine}
               title="Scan Another Receipt"
               kind={kept > 0 ? "secondary" : "primary"}
-              onPress={reset}
+              onPress={() => {
+                reset();
+                openCamera();
+              }}
             />
+            <Button title="Back to Home" kind="ghost" onPress={reset} />
           </View>
         )}
       </ScrollView>

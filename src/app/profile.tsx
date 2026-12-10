@@ -1,7 +1,7 @@
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Check, Droplet, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from 'lucide-react-native';
+import { Check, Droplet, FastForward, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from 'lucide-react-native';
 
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
@@ -18,7 +18,8 @@ const PREF_ICONS: Record<string, IconType> = {
 };
 
 export default function ProfileScreen() {
-  const { preferences, togglePreference, clearPantry, pantry, name, setName, connected, toggleConnected } = useStore();
+  const { preferences, togglePreference, clearPantry, pantry, name, setName, connected, toggleConnected, timeTravel } =
+    useStore();
 
   function confirmClear() {
     Alert.alert('Clear pantry?', 'This removes every item and its purchase history.', [
@@ -142,6 +143,14 @@ export default function ProfileScreen() {
         <Card>
           <T variant="small">{pantry.length} items in your pantry, stored on this phone.</T>
           <Button icon={Trash2} title="Clear Pantry" kind="secondary" onPress={confirmClear} />
+        </Card>
+
+        <T variant="section" style={styles.section}>
+          Demo
+        </T>
+        <Card>
+          <T variant="small">Move every date back a week, as if time passed, so the next haul builds itself.</T>
+          <Button icon={FastForward} title="Jump Ahead a Week" kind="secondary" onPress={() => timeTravel(7)} />
         </Card>
       </ScrollView>
     </SafeAreaView>

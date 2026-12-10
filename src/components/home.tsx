@@ -1,57 +1,45 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   ArrowLeftRight,
-  ArrowRight,
   Camera,
-  CalendarDays,
-  LayoutGrid,
-  CircleCheck,
-  Hourglass,
+  Check,
   Image as ImageIcon,
-  Receipt,
+  Link2,
   RefreshCw,
-  ShoppingBasket,
+  Send,
   Sparkles,
+  Tag,
+  TrendingUp,
 } from 'lucide-react-native';
 
-import { CATEGORY_ICONS } from '@/components/category-icons';
+import { Legend, OLIVE, SavingsBar, SavingsScreen } from '@/components/savings';
+import { SentSheet, type SentInfo } from '@/components/sent-sheet';
+import { StoreLogo } from '@/components/store-logo';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
-import { Caps, Colors, Fonts, Shadow } from '@/constants/theme';
-import { predict, RESTOCK_WINDOW_DAYS, type Prediction } from '@/lib/predict';
+import { Caps, Colors, Fonts, Shadow, ShadowCta } from '@/constants/theme';
+import { buildHaul, insights, money, monthSavings, type Haul } from '@/lib/haul';
+import { predict, type Prediction } from '@/lib/predict';
+import { retailer } from '@/lib/retailers';
 import { useStore } from '@/lib/store';
-import { CATEGORY_LABEL, type Category, type PantryItem } from '@/lib/types';
-
+import type { PantryItem } from '@/lib/types';
 
 const DAY = 24 * 60 * 60 * 1000;
 
 const STEPS: { title: string; body: string; icon: IconType }[] = [
   { title: 'Snap a receipt', body: 'A photo of the paper one, or a screenshot of an online cart.', icon: Camera },
   { title: 'Sort the items', body: 'Swipe right to keep, left to delete.', icon: ArrowLeftRight },
-  { title: 'Restock on time', body: 'PanTree learns how fast you use things and stages your next haul.', icon: RefreshCw },
+  {
+    title: 'Restock on time',
+    body: 'PanTree learns how fast you use things and stages your next haul.',
+    icon: RefreshCw,
+  },
 ];
 
 type Row = { item: PantryItem; p: Prediction };
-
-function SectionTitle({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
-  return (
-    <View style={styles.sectionRow}>
-      <Icon size={16} strokeWidth={STROKE} color={Colors.inkMuted} />
-      <T style={styles.section}>{children}</T>
-    </View>
-  );
-}
-
-function relativeDay(iso: string) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / DAY);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 7) return `${days} days ago`;
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
 
 function greeting(now: Date, name?: string) {
   const h = now.getHours();
@@ -61,139 +49,193 @@ function greeting(now: Date, name?: string) {
   return n ? `${part}, ${n}` : part;
 }
 
-function dayLabel(date: Date, now: Date) {
-  const days = Math.round((date.getTime() - now.getTime()) / DAY);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days < 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
 const listNames = (rows: Row[]) => {
   const names = rows.map(({ item }) => item.name);
   if (names.length <= 2) return names.join(' and ');
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 };
 
-/** The next shopping trip: when, and what to pick up. Taps through to the cart. */
-function NextTrip({ low, firstOut, now }: { low: Row[]; firstOut?: Date; now: Date }) {
-  const due = low[0]?.p.runOut;
+/** The haul is ready: what, how much, where, and one tap to send it. */
+function HaulHero({
+  haul,
+  connected,
+  onSend,
+  onConnect,
+  onReview,
+}: {
+  haul: Haul;
+  connected: boolean;
+  onSend: () => void;
+  onConnect: () => void;
+  onReview: () => void;
+}) {
+  const r = haul.retailer;
+  const n = haul.rows.length;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Open cart"
-      onPress={() => router.navigate('/cart')}
-      style={({ pressed }) => [styles.trip, pressed && { opacity: 0.92 }]}>
-      <View style={styles.tripHead}>
-        <View style={styles.tripIcon}>
-          {low.length > 0 ? (
-            <ShoppingBasket size={20} strokeWidth={STROKE} color={Colors.onHero} />
+    <View style={styles.hero}>
+      <View style={styles.heroHead}>
+        <View style={styles.eyebrowRow}>
+          <View style={styles.limeDot} />
+          <T style={styles.eyebrow}>Next haul · ready</T>
+        </View>
+        <T style={styles.heroMeta}>Built for you</T>
+      </View>
+      <View style={styles.bigRow}>
+        <T style={styles.bigNum}>{n}</T>
+        <View style={{ flex: 1, gap: 4, paddingBottom: 4 }}>
+          <T style={styles.bigLabel}>
+            {n === 1 ? 'item' : 'items'} · {money(haul.total)}
+          </T>
+          <T style={styles.heroLine}>{haul.line}</T>
+        </View>
+      </View>
+      <View style={styles.heroRule} />
+      <View style={styles.storeRow}>
+        <StoreLogo r={r} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T style={styles.storeName}>{r.name}</T>
+          <T style={styles.heroMeta}>{r.id === 'instacart' ? 'Any store near you' : 'Cheapest for this list'}</T>
+        </View>
+        {haul.savings > 0 && <T style={styles.saves}>Saves {money(haul.savings)}</T>}
+      </View>
+      <View style={{ gap: 4 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={connected ? onSend : onConnect}
+          style={({ pressed }) => [styles.heroBtn, pressed && { opacity: 0.85 }]}>
+          {connected ? (
+            <Send size={20} strokeWidth={STROKE} color={Colors.ink} />
           ) : (
-            <CircleCheck size={20} strokeWidth={STROKE} color={Colors.onHero} />
+            <Link2 size={20} strokeWidth={STROKE} color={Colors.ink} />
           )}
-        </View>
-        <T style={styles.tripEyebrow}>
-          Next trip
-        </T>
-      </View>
-
-      {low.length > 0 && due ? (
-        <>
-          <View style={styles.bigRow}>
-            <T style={styles.bigNum}>{low.length}</T>
-            <T style={styles.bigLabel}>{low.length === 1 ? 'item' : 'items'} running low</T>
-          </View>
-          <View style={styles.chips}>
-            {low.slice(0, 5).map(({ item }) => (
-              <View key={item.id} style={styles.chip}>
-                <T style={styles.chipText}>{item.name}</T>
-              </View>
-            ))}
-            {low.length > 5 && (
-              <View style={styles.chip}>
-                <T style={styles.chipText}>+{low.length - 5} more</T>
-              </View>
-            )}
-          </View>
-        </>
-      ) : (
-        <>
-          <T style={styles.tripTitle}>Nothing to buy yet</T>
-          <T style={styles.tripSub}>
-            {firstOut
-              ? `The next thing runs out ${dayLabel(firstOut, now)}.`
-              : `Nothing runs out in the next ${RESTOCK_WINDOW_DAYS} days.`}
+          <T style={styles.heroBtnText}>{connected ? r.send : `Connect ${r.name}`}</T>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onReview} style={styles.heroGhost}>
+          <T style={styles.heroGhostText}>
+            Review the {n} {n === 1 ? 'Item' : 'Items'}
           </T>
-        </>
-      )}
-
-      <View style={styles.tripLink}>
-        <T style={styles.tripLinkText}>Open cart</T>
-        <ArrowRight size={18} strokeWidth={2} color={Colors.onHero} />
+        </Pressable>
       </View>
-    </Pressable>
-  );
-}
-
-/** Seven days from today. A dot for each thing that runs out that day; tap a day to see what. */
-function WeekStrip({ rows, now }: { rows: Row[]; now: Date }) {
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(now.getTime() + i * DAY);
-    // Anything already gone counts as today.
-    const items = rows.filter(({ p }) => (i === 0 ? p.daysLeft <= 0 : p.daysLeft === i));
-    return { date, items };
-  });
-  const firstBusy = days.findIndex((d) => d.items.length > 0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const sel = picked ?? Math.max(0, firstBusy);
-  const selDay = days[sel];
-  const selName =
-    sel === 0 ? 'Today' : sel === 1 ? 'Tomorrow' : selDay.date.toLocaleDateString('en-US', { weekday: 'long' });
-
-  return (
-    <View style={{ gap: 8 }}>
-      <SectionTitle icon={CalendarDays}>This week</SectionTitle>
-      <Card style={{ padding: 10, gap: 10 }}>
-        <View style={styles.week}>
-          {days.map(({ date, items }, i) => {
-            const on = i === sel;
-            return (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityLabel={`${date.toLocaleDateString('en-US', { weekday: 'long' })}: ${items.length} running out`}
-                accessibilityState={{ selected: on }}
-                onPress={() => setPicked(i)}
-                style={[styles.day, on && styles.dayOn]}>
-                <T style={[styles.dayInitial, on && { color: Colors.onPrimary }]}>
-                  {date.toLocaleDateString('en-US', { weekday: 'narrow' })}
-                </T>
-                <T style={[styles.dayNum, on && { color: Colors.onPrimary }]}>{date.getDate()}</T>
-                <View style={styles.dots}>
-                  {items.slice(0, 3).map(({ item }) => (
-                    <View key={item.id} style={[styles.dot, on && { backgroundColor: Colors.lime }]} />
-                  ))}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.dayDetail}>
-          <T variant="small" style={{ color: Colors.inkSoft }}>
-            <T variant="small" style={{ fontFamily: Fonts.semibold, color: Colors.ink }}>
-              {selName}:{' '}
-            </T>
-            {selDay.items.length === 0
-              ? 'nothing runs out.'
-              : `${listNames(selDay.items)} ${selDay.items.length === 1 ? 'runs' : 'run'} out.`}
-          </T>
-        </View>
-      </Card>
     </View>
   );
 }
 
-/** The home screen: when to shop, what's coming this week, what to use up. */
+/** Nothing to buy: when the next shop is, and a dot per run-out this week. */
+function StockedHero({ rows, now }: { rows: Row[]; now: Date }) {
+  const first = rows[0]?.p.runOut;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(now.getTime() + i * DAY);
+    return { date, count: rows.filter(({ p }) => (i === 0 ? p.daysLeft <= 0 : p.daysLeft === i)).length };
+  });
+  const firstBusy = days.findIndex((d) => d.count > 0);
+  const busy = rows.filter(({ p }) => p.daysLeft <= 6).slice(0, 3);
+  return (
+    <View style={styles.hero}>
+      <View style={styles.eyebrowRow}>
+        <View style={[styles.limeDot, { backgroundColor: 'rgba(242,242,240,0.5)' }]} />
+        <T style={styles.eyebrow}>Next haul</T>
+      </View>
+      <View style={{ gap: 6 }}>
+        <T style={styles.stockedTitle}>
+          {first ? (
+            <>
+              Stocked till{' '}
+              <T style={[styles.stockedTitle, { color: Colors.lime }]}>
+                {first.toLocaleDateString('en-US', { weekday: 'short' })}
+              </T>
+            </>
+          ) : (
+            'All stocked'
+          )}
+        </T>
+        <T style={styles.heroLine}>
+          Nothing to buy yet. Your pantry’s looking smug. We’ll build the next haul when it’s time.
+        </T>
+      </View>
+      <View style={styles.week} accessibilityLabel="Run-outs this week">
+        {days.map(({ date, count }, i) => (
+          <View key={i} style={styles.weekDay}>
+            <T style={[styles.weekInitial, i === 0 && { color: Colors.onHero }]}>
+              {date.toLocaleDateString('en-US', { weekday: 'narrow' })}
+            </T>
+            {count > 0 ? (
+              <T style={[styles.weekCount, i === firstBusy && { color: Colors.lime }]}>{count}</T>
+            ) : (
+              <View style={[styles.weekDot, i === 0 && { backgroundColor: Colors.lime }]} />
+            )}
+          </View>
+        ))}
+      </View>
+      {busy.length > 0 && (
+        <T style={styles.heroMeta}>
+          {listNames(busy)} {busy.length === 1 ? 'runs' : 'run'} out this week.
+        </T>
+      )}
+    </View>
+  );
+}
+
+/** What PanTree noticed, one card per insight, side by side. */
+function Noticed({ now }: { now: Date }) {
+  const { pantry } = useStore();
+  const list = insights(pantry, now);
+  if (list.length === 0) return null;
+  return (
+    <View style={{ gap: 12 }}>
+      <T variant="section">PanTree noticed</T>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -20 }}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+        {list.map((i, n) => (
+          <View key={i.id} style={[styles.notice, list.length === 1 && { width: 350 }]}>
+            <View style={[styles.noticeIcon, n === 0 && { backgroundColor: Colors.lime }]}>
+              {i.kind === 'pace' ? (
+                <TrendingUp size={18} strokeWidth={STROKE} color={n === 0 ? Colors.onLime : Colors.ink} />
+              ) : (
+                <Tag size={18} strokeWidth={STROKE} color={n === 0 ? Colors.onLime : Colors.ink} />
+              )}
+            </View>
+            <T variant="label">{i.title}</T>
+            <T style={styles.noticeBody}>{i.body}</T>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function SavingsCard({ now, onOpen }: { now: Date; onOpen: () => void }) {
+  const { savings, goal } = useStore();
+  const m = monthSavings(savings, now);
+  if (m.total <= 0 && m.all <= 0) return null;
+  const month = now.toLocaleDateString('en-US', { month: 'long' });
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="See savings" onPress={onOpen}>
+      <Card style={{ padding: 20, gap: 16 }}>
+        <View style={styles.cardHead}>
+          <T variant="section">Saved in {month}</T>
+          <T style={styles.link}>See All</T>
+        </View>
+        <View style={styles.amountRow}>
+          <T style={styles.amountBig}>{money(m.total)}</T>
+          <T variant="small" style={{ fontSize: 14 }}>
+            of your {money(goal.amount)} goal
+          </T>
+        </View>
+        <SavingsBar store={m.store} waste={m.waste} goal={goal.amount} />
+        <View style={{ gap: 8 }}>
+          <Legend color={Colors.ink} label="Cheaper stores" value={money(m.store)} />
+          <Legend color={OLIVE} label="Nothing went to waste" value={money(m.waste)} />
+        </View>
+        <T variant="small">{money(m.all)} saved since you started.</T>
+      </Card>
+    </Pressable>
+  );
+}
+
+/** Home: the AI's finished work up top, everything that backs it up below. */
 export function Home({
   error,
   onUpload,
@@ -205,58 +247,58 @@ export function Home({
   onCamera: () => void;
   onSample: () => void;
 }) {
-  const { pantry, name } = useStore();
+  const { pantry, name, connected, sentHaul, toggleConnected, sendHaul } = useStore();
+  const [sent, setSent] = useState<SentInfo | null>(null);
+  const [savingsOpen, setSavingsOpen] = useState(false);
   const now = new Date();
   const today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
   const predicted = pantry
     .map((item) => ({ item, p: predict(item, now) }))
-    .filter(({ item }) => item.haul !== 'skipped')
+    .filter(({ item }) => item.haul !== 'skipped' && !sentHaul?.ids.includes(item.id))
     .sort((a, b) => a.p.daysLeft - b.p.daysLeft);
-  const low = pantry
-    .map((item) => ({ item, p: predict(item, now) }))
-    .filter(({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && p.daysLeft <= RESTOCK_WINDOW_DAYS))
-    .sort((a, b) => a.p.daysLeft - b.p.daysLeft);
-  const firstOut = predicted[0]?.p.runOut;
+  const haul = buildHaul(pantry, connected, sentHaul, now);
 
   // Fresh food bought a while back: worth using before it turns.
-  const useSoon = predicted
+  const useSoon = pantry
+    .map((item) => ({ item, p: predict(item, now) }))
     .filter(({ item }) => item.category === 'perishable')
     .map((r) => {
-      const last = r.item.purchases.map((d) => new Date(d).getTime()).sort((a, b) => a - b).at(-1) ?? now.getTime();
+      const last =
+        r.item.purchases
+          .map((d) => new Date(d).getTime())
+          .sort((a, b) => a - b)
+          .at(-1) ?? now.getTime();
       return { ...r, since: Math.floor((now.getTime() - last) / DAY) };
     })
     .filter(({ p, since }) => since >= Math.max(4, Math.round(p.intervalDays * 0.6)))
     .sort((a, b) => b.since - a.since)
-    .slice(0, 3);
+    .slice(0, 2);
 
-  // One plain sentence that answers "do I need to shop?"
-  const statusLine =
-    pantry.length === 0
-      ? 'Let’s get your pantry set up.'
-      : low.length > 0
-        ? dayLabel(low[0].p.runOut, now) === 'today'
-          ? 'Time for a grocery run today.'
-          : `Shop by ${dayLabel(low[0].p.runOut, now)} to stay stocked.`
-        : firstOut
-          ? `You’re stocked until ${dayLabel(firstOut, now)}.`
-          : 'You’re stocked.';
+  function send() {
+    if (!haul) return;
+    const r = haul.retailer;
+    sendHaul({
+      at: new Date().toISOString(),
+      retailer: r.id,
+      ids: haul.rows.map(({ item }) => item.id),
+      total: haul.total,
+      savings: haul.savings,
+    });
+    setSent({ retailer: r, names: haul.rows.map(({ item }) => item.name), total: haul.total, savings: haul.savings });
+  }
 
-  // The most recent purchase date, and what was bought that day.
-  const lastDate = pantry.flatMap((p) => p.purchases).sort().at(-1);
-  const lastDay = lastDate?.slice(0, 10);
-  const lastItems = lastDay ? pantry.filter((p) => p.purchases.some((d) => d.slice(0, 10) === lastDay)) : [];
-  const lastStore = lastItems.find((p) => p.store)?.store;
+  const pending = sentHaul && retailer(sentHaul.retailer);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list}>
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 6 }}>
           <T variant="section">{today}</T>
           <T variant="title" style={styles.greeting}>
             {greeting(now, name)}
           </T>
-          <T style={styles.statusLine}>{statusLine}</T>
+          {pantry.length === 0 && <T style={styles.statusLine}>Let’s get your pantry set up.</T>}
         </View>
 
         {pantry.length === 0 ? (
@@ -276,48 +318,51 @@ export function Home({
           </Card>
         ) : (
           <>
-            <NextTrip low={low} firstOut={firstOut} now={now} />
-            <WeekStrip rows={predicted} now={now} />
+            {haul ? (
+              <HaulHero
+                haul={haul}
+                connected={connected.includes(haul.retailer.id)}
+                onSend={send}
+                onConnect={() => toggleConnected(haul.retailer.id)}
+                onReview={() => router.navigate('/cart')}
+              />
+            ) : (
+              <StockedHero rows={predicted} now={now} />
+            )}
+
+            {pending && (
+              <Card style={styles.pending}>
+                <View style={styles.pendingTick}>
+                  <Check size={20} strokeWidth={2} color={Colors.successInk} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="label">
+                    {sentHaul.ids.length} {sentHaul.ids.length === 1 ? 'item' : 'items'} in your {pending.name}{' '}
+                    {pending.id === 'instacart' ? 'list' : 'cart'}
+                  </T>
+                  <T variant="small">
+                    Check out in the {pending.name} app. You saved {money(sentHaul.savings)}.
+                  </T>
+                </View>
+              </Card>
+            )}
+
+            <Noticed now={now} />
+            <SavingsCard now={now} onOpen={() => setSavingsOpen(true)} />
 
             {useSoon.length > 0 && (
-              <View style={{ gap: 8 }}>
-                <SectionTitle icon={Hourglass}>Use it soon</SectionTitle>
-                <Card style={{ padding: 0, gap: 0 }}>
-                  {useSoon.map(({ item, since }, i) => (
-                    <View key={item.id} style={[styles.soonRow, i > 0 && styles.divider]}>
-                      <T variant="label" style={{ flex: 1 }} numberOfLines={1}>
+              <View style={{ gap: 12 }}>
+                <T variant="section">Use it soon</T>
+                <View style={styles.soonGrid}>
+                  {useSoon.map(({ item, since }) => (
+                    <Card key={item.id} style={styles.soon}>
+                      <T variant="label" numberOfLines={1}>
                         {item.name}
                       </T>
                       <T variant="small">Bought {since} days ago</T>
-                    </View>
+                    </Card>
                   ))}
-                </Card>
-              </View>
-            )}
-
-            <View style={{ gap: 8 }}>
-              <SectionTitle icon={LayoutGrid}>Pantry at a glance</SectionTitle>
-              <View style={styles.tiles}>
-                {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => {
-                  const Icon = CATEGORY_ICONS[c];
-                  return (
-                    <View key={c} style={styles.tile}>
-                      <Icon size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
-                      <T style={styles.tileNum}>{pantry.filter((p) => p.category === c).length}</T>
-                      <T variant="small">{CATEGORY_LABEL[c]}</T>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-
-            {lastDate && (
-              <View style={styles.lastScan}>
-                <Receipt size={16} strokeWidth={STROKE} color={Colors.inkMuted} />
-                <T variant="small">
-                  Last scan: {lastStore ? `${lastStore}, ` : ''}
-                  {relativeDay(lastDate)} · {lastItems.length} {lastItems.length === 1 ? 'item' : 'items'}
-                </T>
+                </View>
               </View>
             )}
           </>
@@ -338,13 +383,15 @@ export function Home({
           </View>
         )}
       </ScrollView>
+      <SentSheet sent={sent} onClose={() => setSent(null)} />
+      <SavingsScreen visible={savingsOpen} onClose={() => setSavingsOpen(false)} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
-  list: { padding: 20, paddingBottom: 140, gap: 18 },
+  list: { padding: 20, paddingBottom: 140, gap: 28 },
   greeting: { fontFamily: Fonts.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
   statusLine: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 24, color: Colors.inkSoft },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
@@ -356,69 +403,70 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  trip: {
-    backgroundColor: Colors.hero,
-    borderRadius: 24,
-    padding: 20,
-    gap: 12,
-    boxShadow: Shadow,
-  },
-  tripHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tripIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(242,242,240,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tripEyebrow: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: 'rgba(242,242,240,0.75)', ...Caps },
-  bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  hero: { backgroundColor: Colors.hero, borderRadius: 24, padding: 24, gap: 20, boxShadow: Shadow },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  limeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.lime },
+  eyebrow: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: Colors.onHero, ...Caps },
+  heroMeta: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(242,242,240,0.7)' },
+  bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
   bigNum: {
     fontFamily: Fonts.display,
     fontSize: 80,
-    lineHeight: 80,
+    lineHeight: 76,
     letterSpacing: -2.4,
     color: Colors.lime,
     fontVariant: ['tabular-nums'],
   },
-  bigLabel: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 22, color: Colors.onHero },
-  tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, backgroundColor: Colors.card, borderRadius: 18, padding: 14, gap: 4, boxShadow: Shadow },
-  tileNum: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  tripTitle: { fontFamily: Fonts.displaySemi, fontSize: 26, lineHeight: 30, letterSpacing: -0.4, color: Colors.onHero },
-  tripSub: { color: 'rgba(242,242,240,0.8)' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    backgroundColor: 'rgba(242,242,240,0.14)',
+  bigLabel: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.onHero },
+  heroLine: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 21, color: 'rgba(242,242,240,0.78)' },
+  heroRule: { height: 1, backgroundColor: 'rgba(242,242,240,0.14)' },
+  storeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  storeName: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.onHero },
+  saves: { fontFamily: Fonts.extrabold, fontSize: 15, color: Colors.lime },
+  heroBtn: {
+    height: 56,
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  chipText: { color: Colors.onHero, fontFamily: Fonts.medium, fontSize: 14 },
-  tripLink: {
+    backgroundColor: Colors.onHero,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-    paddingTop: 16,
-    paddingBottom: 4,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(242,242,240,0.16)',
+    justifyContent: 'center',
+    gap: 8,
+    boxShadow: ShadowCta,
   },
-  tripLinkText: { fontFamily: Fonts.bold, color: Colors.onHero, fontSize: 16, lineHeight: 20 },
-  week: { flexDirection: 'row', gap: 4 },
-  day: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: 16 },
-  dayOn: { backgroundColor: Colors.primary },
-  dayInitial: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.inkMuted },
-  dayNum: { fontFamily: Fonts.bold, fontSize: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  dots: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center', marginTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.ink },
-  dayDetail: { paddingHorizontal: 8, paddingBottom: 6 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lastScan: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  section: { fontFamily: Fonts.bold, fontSize: 13, lineHeight: 18, color: Colors.inkMuted, ...Caps },
-  soonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
+  heroBtnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.ink },
+  heroGhost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  heroGhostText: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.onHero },
+  stockedTitle: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: Colors.onHero },
+  week: { flexDirection: 'row' },
+  weekDay: { flex: 1, alignItems: 'center', gap: 6 },
+  weekInitial: { fontFamily: Fonts.bold, fontSize: 12, color: 'rgba(242,242,240,0.7)' },
+  weekDot: { width: 8, height: 8, borderRadius: 4, marginVertical: 4, backgroundColor: 'rgba(242,242,240,0.18)' },
+  weekCount: { fontFamily: Fonts.extrabold, fontSize: 13, lineHeight: 16, color: Colors.onHero },
+  pending: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  pendingTick: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.successBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notice: { width: 290, backgroundColor: Colors.card, borderRadius: 20, padding: 18, gap: 10, boxShadow: Shadow },
+  noticeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeBody: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: Colors.inkMuted },
+  cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  link: { fontFamily: Fonts.bold, fontSize: 14, color: Colors.ink },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  amountBig: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.9, color: Colors.ink },
+  soonGrid: { flexDirection: 'row', gap: 12 },
+  soon: { flex: 1, padding: 16, gap: 4 },
   errorBox: { backgroundColor: Colors.warnBg, borderRadius: 14, padding: 12 },
 });
