@@ -46,7 +46,15 @@ export function Legend({ color, label, value }: { color: string; label: string; 
 }
 
 /** "Saved with PanTree": the month's total, the goal, and each win. */
-export function SavingsScreen({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function SavingsScreen({
+  visible,
+  onClose,
+  onGoal,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onGoal?: () => void;
+}) {
   const { savings, goal } = useStore();
   const now = new Date();
   const m = monthSavings(savings, now);
@@ -126,6 +134,8 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, backgroundColor: Colors.bg },
   screen: { flex: 1, backgroundColor: Colors.bg },
   list: { padding: 20, paddingBottom: 60, gap: 24 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  edit: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.ink },
   back: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   big: { fontFamily: Fonts.display, fontSize: 56, lineHeight: 60, letterSpacing: -1.6, color: Colors.ink },
   sub: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 22, color: Colors.inkSoft },

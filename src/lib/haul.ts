@@ -148,3 +148,29 @@ export function monthSavings(entries: SavingsEntry[], now = new Date()) {
 
 /** "$4.10", or "$60" for whole amounts like goals. */
 export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+
+/**
+ * Grocery spend in a calendar month, from receipts: each purchase in that month
+ * at the item's last known price. `monthsAgo` 0 is this month.
+ */
+export function monthSpend(pantry: PantryItem[], monthsAgo = 0, now = new Date()) {
+  const target = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+  let total = 0;
+  for (const item of pantry) {
+    for (const d of item.purchases) {
+      const t = new Date(d);
+      if (t.getMonth() === target.getMonth() && t.getFullYear() === target.getFullYear()) {
+        total += item.price ?? FALLBACK_PRICE;
+      }
+    }
+  }
+  return Math.round(total * 100) / 100;
+}
+
+/** "On track" if spend is at or under the share of the budget the month has used so far. */
+export function budgetStatus(spent: number, budget: number, now = new Date()) {
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const allowed = (budget * now.getDate()) / days;
+  if (spent > budget) return 'over' as const;
+  return spent <= allowed * 1.05 ? ('on-track' as const) : ('ahead' as const);
+}

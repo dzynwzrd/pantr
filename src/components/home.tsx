@@ -16,12 +16,13 @@ import {
   TrendingUp,
 } from 'lucide-react-native';
 
+import { GoalScreen } from '@/components/goal-screen';
 import { Legend, OLIVE, SavingsBar, SavingsScreen } from '@/components/savings';
 import { SentSheet, type SentInfo } from '@/components/sent-sheet';
 import { StoreLogo } from '@/components/store-logo';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
 import { Caps, Colors, Fonts, Shadow, ShadowCta } from '@/constants/theme';
-import { buildHaul, insights, money, monthSavings, type Haul } from '@/lib/haul';
+import { budgetStatus, buildHaul, insights, money, monthSavings, monthSpend, type Haul } from '@/lib/haul';
 import { predict, type Prediction } from '@/lib/predict';
 import { retailer } from '@/lib/retailers';
 import { useStore } from '@/lib/store';
@@ -204,11 +205,45 @@ function Noticed({ now }: { now: Date }) {
   );
 }
 
-function SavingsCard({ now, onOpen }: { now: Date; onOpen: () => void }) {
-  const { savings, goal } = useStore();
+function SavingsCard({ now, onOpen, onGoal }: { now: Date; onOpen: () => void; onGoal: () => void }) {
+  const { savings, goal, pantry } = useStore();
   const m = monthSavings(savings, now);
-  if (m.total <= 0 && m.all <= 0) return null;
   const month = now.toLocaleDateString('en-US', { month: 'long' });
+
+  if (goal.kind === 'budget') {
+    const spent = monthSpend(pantry, 0, now);
+    const status = budgetStatus(spent, goal.amount, now);
+    const left = goal.amount - spent;
+    return (
+      <Card style={{ padding: 20, gap: 16 }}>
+        <View style={styles.cardHead}>
+          <T variant="section">Spent in {month}</T>
+          <Pressable accessibilityRole="button" onPress={onOpen} hitSlop={8}>
+            <T style={styles.link}>Savings</T>
+          </Pressable>
+        </View>
+        <View style={styles.amountRow}>
+          <T style={styles.amountBig}>{money(spent)}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change goal" onPress={onGoal} hitSlop={8}>
+            <T variant="small" style={styles.goalLink}>
+              of your {money(goal.amount)} budget
+            </T>
+          </Pressable>
+        </View>
+        <SavingsBar store={Math.min(spent, goal.amount)} waste={0} goal={goal.amount} />
+        <T variant="small">
+          {status === 'over'
+            ? `A bit over this month, by ${money(-left)}. No stress, I’ll keep the next hauls lean.`
+            : status === 'ahead'
+              ? `Spending a little fast for this point in the month. ${money(left)} left.`
+              : `On track. ${money(left)} left this month.`}
+          {m.total > 0 ? ` I’ve saved you ${money(m.total)} so far.` : ''}
+        </T>
+      </Card>
+    );
+  }
+
+  if (m.total <= 0 && m.all <= 0) return null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="See savings" onPress={onOpen}>
       <Card style={{ padding: 20, gap: 16 }}>
@@ -218,9 +253,11 @@ function SavingsCard({ now, onOpen }: { now: Date; onOpen: () => void }) {
         </View>
         <View style={styles.amountRow}>
           <T style={styles.amountBig}>{money(m.total)}</T>
-          <T variant="small" style={{ fontSize: 14 }}>
-            of your {money(goal.amount)} goal
-          </T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change goal" onPress={onGoal} hitSlop={8}>
+            <T variant="small" style={styles.goalLink}>
+              of your {money(goal.amount)} goal
+            </T>
+          </Pressable>
         </View>
         <SavingsBar store={m.store} waste={m.waste} goal={goal.amount} />
         <View style={{ gap: 8 }}>
@@ -248,8 +285,9 @@ export function Home({
   const { pantry, name, connected, sentHaul, toggleConnected, sendHaul, setScanBusy } = useStore();
   const [sent, setSent] = useState<SentInfo | null>(null);
   const [savingsOpen, setSavingsOpen] = useState(false);
-  // The floating nav and scan button step aside while the sheet or savings screen is up.
-  const overlay = !!sent || savingsOpen;
+  const [goalOpen, setGoalOpen] = useState(false);
+  // The floating nav and scan button step aside while a sheet or screen is up.
+  const overlay = !!sent || savingsOpen || goalOpen;
   useEffect(() => {
     if (overlay) {
       setScanBusy(true);
@@ -354,7 +392,7 @@ export function Home({
             )}
 
             <Noticed now={now} />
-            <SavingsCard now={now} onOpen={() => setSavingsOpen(true)} />
+            <SavingsCard now={now} onOpen={() => setSavingsOpen(true)} onGoal={() => setGoalOpen(true)} />
 
             {useSoon.length > 0 && (
               <View style={{ gap: 12 }}>
@@ -390,7 +428,8 @@ export function Home({
         )}
       </ScrollView>
       <SentSheet sent={sent} onClose={() => setSent(null)} />
-      <SavingsScreen visible={savingsOpen} onClose={() => setSavingsOpen(false)} />
+      <SavingsScreen visible={savingsOpen} onClose={() => setSavingsOpen(false)} onGoal={() => setGoalOpen(true)} />
+      {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
     </SafeAreaView>
   );
 }
@@ -470,6 +509,7 @@ const styles = StyleSheet.create({
   noticeBody: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: Colors.inkMuted },
   cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   link: { fontFamily: Fonts.bold, fontSize: 14, color: Colors.ink },
+  goalLink: { fontSize: 14, textDecorationLine: 'underline', textDecorationColor: 'rgba(13,13,13,0.3)' },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   amountBig: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.9, color: Colors.ink },
   soonGrid: { flexDirection: 'row', gap: 12 },

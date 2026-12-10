@@ -1,11 +1,27 @@
+import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Check, Droplet, FastForward, Leaf, Lock, MilkOff, Nut, Plus, Trash2, WheatOff } from 'lucide-react-native';
+import {
+  Check,
+  ChevronRight,
+  Droplet,
+  FastForward,
+  Leaf,
+  Lock,
+  MilkOff,
+  Nut,
+  Plus,
+  Target,
+  Trash2,
+  WheatOff,
+} from 'lucide-react-native';
 
+import { GoalScreen } from '@/components/goal-screen';
 import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { LOGO_FILLS_TILE, RETAILER_LOGOS } from '@/lib/retailer-logos';
+import { money, monthSpend } from '@/lib/haul';
 import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
 
@@ -18,8 +34,27 @@ const PREF_ICONS: Record<string, IconType> = {
 };
 
 export default function ProfileScreen() {
-  const { preferences, togglePreference, clearPantry, pantry, name, setName, connected, toggleConnected, timeTravel } =
-    useStore();
+  const {
+    preferences,
+    togglePreference,
+    clearPantry,
+    pantry,
+    name,
+    setName,
+    connected,
+    toggleConnected,
+    timeTravel,
+    goal,
+    setScanBusy,
+  } = useStore();
+  const [goalOpen, setGoalOpen] = useState(false);
+  // The floating nav steps aside while the goal screen is up.
+  useEffect(() => {
+    if (goalOpen) {
+      setScanBusy(true);
+      return () => setScanBusy(false);
+    }
+  }, [goalOpen, setScanBusy]);
 
   function confirmClear() {
     Alert.alert('Clear pantry?', 'This removes every item and its purchase history.', [
@@ -81,6 +116,30 @@ export default function ProfileScreen() {
             health details from your purchases.
           </T>
         </View>
+
+        <T variant="section" style={styles.section}>
+          Monthly goal
+        </T>
+        <Pressable accessibilityRole="button" onPress={() => setGoalOpen(true)}>
+          <Card style={styles.goalRow}>
+            <View style={styles.goalIcon}>
+              <Target size={20} strokeWidth={STROKE} color={Colors.onLime} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="label">
+                {goal.kind === 'budget'
+                  ? `Spend under ${money(goal.amount)} a month`
+                  : `Save ${money(goal.amount)} a month`}
+              </T>
+              <T variant="small">
+                {goal.kind === 'budget'
+                  ? `${money(monthSpend(pantry))} spent so far this month`
+                  : 'Tracked on Home with every saving I find'}
+              </T>
+            </View>
+            <ChevronRight size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
+          </Card>
+        </Pressable>
 
         <View style={styles.sectionHead}>
           <T variant="label">Connected stores</T>
@@ -153,6 +212,7 @@ export default function ProfileScreen() {
           <Button icon={FastForward} title="Jump Ahead a Week" kind="secondary" onPress={() => timeTravel(7)} />
         </Card>
       </ScrollView>
+      {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
     </SafeAreaView>
   );
 }
@@ -187,6 +247,15 @@ const styles = StyleSheet.create({
   divider: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.border,
+  },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  goalIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: Colors.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   storeRow: {
     flexDirection: 'row',
