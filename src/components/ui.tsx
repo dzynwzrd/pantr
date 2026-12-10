@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  Switch,
   StyleSheet,
   Text,
   View,
@@ -292,3 +293,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 });
+
+/** On/off switch: black track with a lime knob when on, white knob when off. */
+export function Toggle({
+  value,
+  onValueChange,
+  accessibilityLabel,
+}: {
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  accessibilityLabel: string;
+}) {
+  return (
+    <Switch
+      value={value}
+      onValueChange={onValueChange}
+      trackColor={{ true: Colors.primary, false: "rgba(13,13,13,0.15)" }}
+      thumbColor={value ? Colors.lime : "#FFFFFF"}
+      // react-native-web reads these instead of thumbColor/trackColor.
+      {...({
+        activeThumbColor: Colors.lime,
+        activeTrackColor: Colors.primary,
+      } as object)}
+      accessibilityLabel={accessibilityLabel}
+    />
+  );
+}

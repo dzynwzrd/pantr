@@ -20,6 +20,21 @@ type State = {
   savings?: SavingsEntry[];
   /** Monthly goal. Defaults to saving $60. */
   goal?: Goal;
+  /** Finished (or skipped) the first-run flow. Missing on older installs that already have a pantry. */
+  onboarded?: boolean;
+  /** Which kinds of notifications Pantr may send. */
+  notify?: NotifyPrefs;
+  /** Receipt sources picked in onboarding (mocked in this build). */
+  sources?: { email: boolean; reminders: boolean };
+};
+
+export type NotifyPrefs = { haul: boolean; checkout: boolean; runout: boolean; receipts: boolean; savings: boolean };
+export const DEFAULT_NOTIFY: NotifyPrefs = {
+  haul: true,
+  checkout: true,
+  runout: false,
+  receipts: false,
+  savings: false,
 };
 
 export type Goal = { kind: 'savings' | 'budget'; amount: number };
@@ -41,6 +56,12 @@ type Store = State & {
   savings: SavingsEntry[];
   goal: Goal;
   setGoal: (goal: Goal) => void;
+  onboarded: boolean;
+  notify: NotifyPrefs;
+  sources: { email: boolean; reminders: boolean };
+  setNotify: (notify: NotifyPrefs) => void;
+  setSources: (sources: { email: boolean; reminders: boolean }) => void;
+  setOnboarded: (done: boolean) => void;
   /** Send the haul to a store: remembers it and logs the saving. */
   sendHaul: (haul: SentHaul) => void;
   /** Demo data: seed past savings once, if there are none yet. */
@@ -84,6 +105,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       connected: state.connected ?? [],
       savings: state.savings ?? [],
       goal: state.goal ?? DEFAULT_GOAL,
+      onboarded: state.onboarded ?? state.pantry.length > 0,
+      notify: state.notify ?? DEFAULT_NOTIFY,
+      sources: state.sources ?? { email: false, reminders: false },
       ready,
       scanBusy,
       setScanBusy,
@@ -144,6 +168,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })),
       setName: (name) => setState((s) => ({ ...s, name })),
       setGoal: (goal) => setState((s) => ({ ...s, goal })),
+      setNotify: (notify) => setState((s) => ({ ...s, notify })),
+      setSources: (sources) => setState((s) => ({ ...s, sources })),
+      setOnboarded: (onboarded) => setState((s) => ({ ...s, onboarded })),
       sendHaul: (haul) =>
         setState((s) => ({
           ...s,

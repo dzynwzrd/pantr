@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NAV_TABS, NavButton, ScanFab, useFloatingNavStyle } from '@/components/floating-nav';
+import { Onboarding } from '@/components/onboarding';
 import { Colors } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -48,7 +49,7 @@ export default function RootLayout() {
 function AppTabs() {
   const navStyle = useFloatingNavStyle();
   // While a receipt is being read or sorted, the nav steps aside so it can't cover the sort actions.
-  const { scanBusy } = useStore();
+  const { scanBusy, ready, onboarded } = useStore();
   return (
     <Tabs style={{ flex: 1, backgroundColor: Colors.bg }}>
       {/* minHeight: 0 keeps each screen at screen height so its ScrollView can scroll. */}
@@ -61,6 +62,8 @@ function AppTabs() {
         ))}
       </TabList>
       <ScanFab />
+      {/* First run: drawn over everything until it's done or skipped. */}
+      {ready && !onboarded && <Onboarding />}
     </Tabs>
   );
 }

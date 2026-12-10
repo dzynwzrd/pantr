@@ -1,37 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  Check,
-  ChevronRight,
-  Droplet,
-  FastForward,
-  Leaf,
-  Lock,
-  MilkOff,
-  Nut,
-  Plus,
-  Target,
-  Trash2,
-  WheatOff,
-} from 'lucide-react-native';
+import { Check, ChevronRight, FastForward, Lock, Plus, RotateCcw, Target, Trash2 } from 'lucide-react-native';
 
 import { GoalScreen } from '@/components/goal-screen';
-import { Button, Card, Pill, STROKE, T, type IconType } from '@/components/ui';
+import { PREF_ICONS } from '@/components/pref-icons';
+import { Button, Card, Pill, STROKE, T, Toggle } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { LOGO_FILLS_TILE, RETAILER_LOGOS } from '@/lib/retailer-logos';
 import { money, monthSpend } from '@/lib/haul';
 import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
-
-const PREF_ICONS: Record<string, IconType> = {
-  'Nut allergy': Nut,
-  'Gluten-free': WheatOff,
-  'Dairy-free': MilkOff,
-  Vegetarian: Leaf,
-  'Low sodium': Droplet,
-};
 
 export default function ProfileScreen() {
   const {
@@ -46,6 +26,7 @@ export default function ProfileScreen() {
     timeTravel,
     goal,
     setScanBusy,
+    setOnboarded,
   } = useStore();
   const [goalOpen, setGoalOpen] = useState(false);
   // The floating nav steps aside while the goal screen is up.
@@ -97,13 +78,9 @@ export default function ProfileScreen() {
                 })()}
                 <T>{pref}</T>
               </View>
-              <Switch
+              <Toggle
                 value={preferences.includes(pref)}
                 onValueChange={() => togglePreference(pref)}
-                trackColor={{
-                  true: Colors.accent,
-                  false: 'rgba(13,13,13,0.15)',
-                }}
                 accessibilityLabel={pref}
               />
             </View>
@@ -210,6 +187,7 @@ export default function ProfileScreen() {
         <Card>
           <T variant="small">Move every date back a week, as if time passed, so the next haul builds itself.</T>
           <Button icon={FastForward} title="Jump Ahead a Week" kind="secondary" onPress={() => timeTravel(7)} />
+          <Button icon={RotateCcw} title="Replay Onboarding" kind="ghost" onPress={() => setOnboarded(false)} />
         </Card>
       </ScrollView>
       {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
