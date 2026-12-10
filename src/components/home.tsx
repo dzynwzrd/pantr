@@ -133,14 +133,11 @@ function StockedHero({ rows, now }: { rows: Row[]; now: Date }) {
     <View style={styles.hero}>
       <View style={styles.eyebrowRow}>
         <View style={[styles.limeDot, { backgroundColor: 'rgba(242,242,240,0.5)' }]} />
-        <T style={styles.eyebrow}>Next haul</T>
-      </View>
-      <View style={{ gap: 6 }}>
-        <T style={styles.stockedTitle}>
+        <T style={styles.eyebrow}>
           {first ? (
             <>
               Stocked till{' '}
-              <T style={[styles.stockedTitle, { color: Colors.lime }]}>
+              <T style={[styles.eyebrow, { color: Colors.lime }]}>
                 {first.toLocaleDateString('en-US', { weekday: 'short' })}
               </T>
             </>
@@ -148,9 +145,10 @@ function StockedHero({ rows, now }: { rows: Row[]; now: Date }) {
             'All stocked'
           )}
         </T>
-        <T style={styles.heroLine}>
-          Nothing to buy yet. Your pantry’s looking smug. We’ll build the next haul when it’s time.
-        </T>
+      </View>
+      <View style={{ gap: 6 }}>
+        <T style={styles.stockedTitle}>Nothing to buy yet</T>
+        <T style={styles.heroLine}>Your pantry’s looking smug. We’ll build the next haul when it’s time.</T>
       </View>
       <View style={styles.week} accessibilityLabel="Run-outs this week">
         {days.map(({ date, count }, i) => (
@@ -445,7 +443,7 @@ const styles = StyleSheet.create({
   heroBtnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.ink },
   heroGhost: { height: 44, alignItems: 'center', justifyContent: 'center' },
   heroGhostText: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.onHero },
-  stockedTitle: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: Colors.onHero },
+  stockedTitle: { fontFamily: Fonts.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: Colors.onHero },
   week: { flexDirection: 'row' },
   weekDay: { flex: 1, alignItems: 'center', gap: 6 },
   weekInitial: { fontFamily: Fonts.bold, fontSize: 12, color: 'rgba(242,242,240,0.7)' },
