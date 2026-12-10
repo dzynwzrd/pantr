@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react-native';
 
 import { GoalScreen } from '@/components/goal-screen';
-import { Legend, OLIVE, SavingsBar, SavingsScreen } from '@/components/savings';
+import { Legend, OLIVE, SavingsBar, SavingsScreen, type Rect } from '@/components/savings';
 import { SentSheet, type SentInfo } from '@/components/sent-sheet';
 import { StoreLogo } from '@/components/store-logo';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
@@ -286,6 +286,25 @@ export function Home({
   const { pantry, name, connected, sentHaul, toggleConnected, sendHaul, setScanBusy } = useStore();
   const [sent, setSent] = useState<SentInfo | null>(null);
   const [savingsOpen, setSavingsOpen] = useState(false);
+  const [origin, setOrigin] = useState<Rect | null>(null);
+  const [host, setHost] = useState({ w: 0, h: 0 });
+  const hostRef = useRef<ComponentRef<typeof View>>(null);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+
+  /** Open the savings screen from the card, so it can grow out of it. */
+  function openSavings() {
+    const card = cardRef.current;
+    const root = hostRef.current;
+    if (!card || !root) return setSavingsOpen(true);
+    card.measureInWindow((x, y, w, h) => {
+      root.measureInWindow((rx, ry, rw) => {
+        // On web the phone preview may be scaled; window sizes are scaled, layout sizes aren't.
+        const k = host.w > 0 && rw > 0 ? rw / host.w : 1;
+        setOrigin({ x: (x - rx) / k, y: (y - ry) / k, w: w / k, h: h / k });
+        setSavingsOpen(true);
+      });
+    });
+  }
   const [goalOpen, setGoalOpen] = useState(false);
   // The floating nav and scan button step aside while a sheet or screen is up.
   const overlay = !!sent || savingsOpen || goalOpen;
@@ -337,6 +356,14 @@ export function Home({
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
+      {/* Same frame the overlays use: measures the screen for the savings transition. */}
+      <View
+        ref={hostRef}
+        collapsable={false}
+        pointerEvents="none"
+        style={styles.host}
+        onLayout={(e) => setHost({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      />
       <ScrollView contentContainerStyle={styles.list}>
         <View style={{ gap: 6 }}>
           <T variant="section">{today}</T>
@@ -393,7 +420,9 @@ export function Home({
             )}
 
             <Noticed now={now} />
-            <SavingsCard now={now} onOpen={() => setSavingsOpen(true)} onGoal={() => setGoalOpen(true)} />
+            <View ref={cardRef} collapsable={false}>
+              <SavingsCard now={now} onOpen={openSavings} onGoal={() => setGoalOpen(true)} />
+            </View>
 
             {useSoon.length > 0 && (
               <View style={{ gap: 12 }}>
@@ -429,7 +458,13 @@ export function Home({
         )}
       </ScrollView>
       <SentSheet sent={sent} onClose={() => setSent(null)} />
-      <SavingsScreen visible={savingsOpen} onClose={() => setSavingsOpen(false)} onGoal={() => setGoalOpen(true)} />
+      <SavingsScreen
+        visible={savingsOpen}
+        onClose={() => setSavingsOpen(false)}
+        onGoal={() => setGoalOpen(true)}
+        origin={origin}
+        host={host}
+      />
       {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
     </SafeAreaView>
   );
@@ -437,6 +472,7 @@ export function Home({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.bg },
+  host: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   list: { padding: 20, paddingBottom: 140, gap: 28 },
   greeting: { fontFamily: Fonts.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
   statusLine: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 24, color: Colors.inkSoft },

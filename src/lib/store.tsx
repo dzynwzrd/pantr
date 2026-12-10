@@ -66,8 +66,10 @@ type Store = State & {
   addToHaul: (ids: string[], fresh: { name: string; category: Category; quantity: string }[]) => void;
   /** Demo: wipe everything, as a brand-new install. */
   resetAll: () => void;
-  /** Send the haul to a store: remembers it and logs the saving. */
+  /** Send items to a store: adds them to what's already sent and logs the saving. */
   sendHaul: (haul: SentHaul) => void;
+  /** Bring sent items back onto the haul (the order didn't happen). */
+  unsend: (ids: string[]) => void;
   /** Demo data: seed past savings once, if there are none yet. */
   seedSavings: (entries: SavingsEntry[]) => void;
   /** Demo control: move every date back, as if `days` had passed. */
@@ -199,7 +201,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sendHaul: (haul) =>
         setState((s) => ({
           ...s,
-          sentHaul: haul,
+          sentHaul: s.sentHaul
+            ? {
+                ...haul,
+                ids: [...new Set([...s.sentHaul.ids, ...haul.ids])],
+                total: Math.round((s.sentHaul.total + haul.total) * 100) / 100,
+                savings: Math.round((s.sentHaul.savings + haul.savings) * 100) / 100,
+              }
+            : haul,
           savings: [
             ...(s.savings ?? []),
             {
@@ -211,6 +220,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             },
           ],
         })),
+      unsend: (ids) =>
+        setState((s) => {
+          if (!s.sentHaul) return s;
+          const left = s.sentHaul.ids.filter((id) => !ids.includes(id));
+          return { ...s, sentHaul: left.length > 0 ? { ...s.sentHaul, ids: left } : undefined };
+        }),
       seedSavings: (entries) => setState((s) => ((s.savings ?? []).length > 0 ? s : { ...s, savings: entries })),
       timeTravel: (days) =>
         setState((s) => {

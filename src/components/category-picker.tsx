@@ -78,7 +78,7 @@ export function CategoryPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

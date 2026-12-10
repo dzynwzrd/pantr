@@ -133,9 +133,12 @@ export function ItemCard({
           onChange={onCategory}
           trailing={
             <>
-              <Pill tone="outline" icon={Clock} tall>
-                Restock in {intervalLabel(item.restockDays)}
-              </Pill>
+              {/* The clock says "restock", so the pill only needs the time; keeps price on the same line. */}
+              <View accessible accessibilityLabel={`Restock in ${intervalLabel(item.restockDays)}`}>
+                <Pill tone="outline" icon={Clock} tall>
+                  {intervalLabel(item.restockDays)}
+                </Pill>
+              </View>
               {item.price != null && <T style={styles.price}>${item.price.toFixed(2)}</T>}
             </>
           }

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SwipeRow } from '@/components/swipe-row';
-import { Link2, Plus, Send, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2 } from 'lucide-react-native';
+import { ExternalLink, Link2, Plus, Send, Share as ShareIcon, SkipForward, Store, TriangleAlert, Trash2, Undo2 } from 'lucide-react-native';
 
 import { CATEGORY_ICONS } from '@/components/category-icons';
 
 import { CategoryPicker } from '@/components/category-picker';
+import { SentSheet, type SentInfo } from '@/components/sent-sheet';
+import { StoreLogo } from '@/components/store-logo';
 import { Button, Card, Pill, Segmented, T } from '@/components/ui';
 import { Caps, Colors, Fonts } from '@/constants/theme';
 import { intervalLabel, predict, RESTOCK_WINDOW_DAYS, runOutLabel } from '@/lib/predict';
@@ -37,7 +39,27 @@ function byStore(entries: Entry[]) {
 }
 
 export default function CartScreen() {
-  const { pantry, preferences, setCategory, removeItem, setHaul, connected, toggleConnected } = useStore();
+  const {
+    pantry,
+    preferences,
+    setCategory,
+    removeItem,
+    setHaul,
+    connected,
+    toggleConnected,
+    sentHaul,
+    sendHaul,
+    unsend,
+    setScanBusy,
+  } = useStore();
+  const [sent, setSent] = useState<SentInfo | null>(null);
+  // The floating nav steps aside while the sent sheet is up.
+  useEffect(() => {
+    if (sent) {
+      setScanBusy(true);
+      return () => setScanBusy(false);
+    }
+  }, [sent, setScanBusy]);
   const [mode, setMode] = useState<Mode>('digital');
   const [checked, setChecked] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -51,10 +73,12 @@ export default function CartScreen() {
 
   const withPrediction = pantry.map((item) => ({ item, p: predict(item) })).sort((a, b) => a.p.daysLeft - b.p.daysLeft);
   const isDue = (daysLeft: number) => daysLeft <= RESTOCK_WINDOW_DAYS;
-  const staged = withPrediction.filter(
-    ({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && isDue(p.daysLeft)),
-  );
-  const later = withPrediction.filter((x) => !staged.includes(x));
+  // Sent items wait for checkout in their own section, out of the haul and out of Later.
+  const sentIds = new Set(sentHaul?.ids ?? []);
+  const sentRows = withPrediction.filter(({ item }) => sentIds.has(item.id));
+  const open$ = withPrediction.filter(({ item }) => !sentIds.has(item.id));
+  const staged = open$.filter(({ item, p }) => item.haul === 'added' || (item.haul !== 'skipped' && isDue(p.daysLeft)));
+  const later = open$.filter((x) => !staged.includes(x));
 
   function skip(item: PantryItem) {
     const prev = item.haul;
@@ -87,13 +111,12 @@ export default function CartScreen() {
       });
       return;
     }
-    const n = rows.length;
-    setToast({
-      text:
-        r.id === 'instacart'
-          ? `Made an Instacart list of ${n} ${n === 1 ? 'item' : 'items'}`
-          : `Sent ${n} ${n === 1 ? 'item' : 'items'} to your ${r.name} cart`,
-    });
+    // Mocked price check: last known prices, 10% saving estimate (same as Home).
+    const total = Math.round(rows.reduce((t, { item }) => t + (item.price ?? 3.5), 0) * 100) / 100;
+    const savings = Math.round(total * 0.1 * 100) / 100;
+    setOpen(null);
+    sendHaul({ at: new Date().toISOString(), retailer: r.id, ids: rows.map(({ item }) => item.id), total, savings });
+    setSent({ retailer: r, names: rows.map(({ item }) => item.name), total, savings });
   }
 
   async function exportCart() {
@@ -326,6 +349,53 @@ export default function CartScreen() {
             {mode === 'digital' && staged.length > 0 && (
               <Button icon={ShareIcon} title="Share as List" kind="ghost" onPress={exportCart} />
             )}
+            {sentRows.length > 0 && (
+              <>
+                <T variant="section" style={styles.section}>
+                  Sent · waiting for checkout
+                </T>
+                {byStore(sentRows).map(([store, rows]) => {
+                  const r = retailerFor(store);
+                  return (
+                    <Card key={store} style={styles.sentCard}>
+                      <View style={styles.sentHead}>
+                        <StoreLogo r={r} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <T variant="label">
+                            {rows.length} {rows.length === 1 ? 'item' : 'items'} in your{' '}
+                            {r.id === 'instacart' ? 'Instacart list' : `${r.name} cart`}
+                          </T>
+                          <T variant="small" numberOfLines={2}>
+                            {rows.map(({ item }) => item.name).join(', ')}
+                          </T>
+                        </View>
+                      </View>
+                      <T variant="small">I’ll mark them bought once the order goes through.</T>
+                      <View style={styles.sentActions}>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => Linking.openURL(r.cartUrl).catch(() => {})}
+                          style={styles.sentBtn}>
+                          <ExternalLink size={16} strokeWidth={1.75} color={Colors.ink} />
+                          <T style={styles.sentBtnText}>Open {r.name}</T>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            const ids = rows.map(({ item }) => item.id);
+                            unsend(ids);
+                            setToast({ text: `Brought ${ids.length} back to the haul` });
+                          }}
+                          style={[styles.sentBtn, { backgroundColor: 'transparent' }]}>
+                          <Undo2 size={16} strokeWidth={1.75} color={Colors.ink} />
+                          <T style={styles.sentBtnText}>Bring Back</T>
+                        </Pressable>
+                      </View>
+                    </Card>
+                  );
+                })}
+              </>
+            )}
             {later.length > 0 && (
               <>
                 <T variant="section" style={styles.section}>
@@ -363,6 +433,7 @@ export default function CartScreen() {
           )}
         </Animated.View>
       )}
+      <SentSheet sent={sent} onClose={() => setSent(null)} />
     </SafeAreaView>
   );
 }
@@ -377,6 +448,19 @@ const styles = StyleSheet.create({
   },
   section: { marginTop: 4 },
   stack: { gap: 10 },
+  sentCard: { padding: 16, gap: 12 },
+  sentHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sentActions: { flexDirection: 'row', gap: 8 },
+  sentBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: Colors.fill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sentBtnText: { fontFamily: Fonts.bold, fontSize: 13, color: Colors.ink },
   storeLogo: { width: 22, height: 22, borderRadius: 6 },
   sendBox: { gap: 8, marginTop: 4 },
   storeHead: {
