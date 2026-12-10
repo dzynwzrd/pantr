@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type TabTriggerSlotProps } from 'expo-router/ui';
-import { Camera, House, Image as ImageIcon, ScanLine, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react-native';
+import { Camera, ClipboardList, House, Image as ImageIcon, ScanLine, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react-native';
 import { useState, type ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
@@ -52,9 +52,10 @@ export const NAV_TABS = [
   { name: 'profile', href: '/profile', icon: UserRound, label: 'Account' },
 ] as const;
 
-const ACTIONS: { key: 'camera' | 'upload' | 'sample'; label: string; icon: IconType }[] = [
+const ACTIONS: { key: 'camera' | 'upload' | 'list' | 'sample'; label: string; icon: IconType }[] = [
   { key: 'camera', label: 'Scan receipt', icon: Camera },
   { key: 'upload', label: 'Upload screenshot', icon: ImageIcon },
+  { key: 'list', label: 'Paste a list', icon: ClipboardList },
   { key: 'sample', label: 'Try a sample', icon: Sparkles },
 ];
 

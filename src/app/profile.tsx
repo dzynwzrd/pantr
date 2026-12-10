@@ -2,9 +2,21 @@ import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Check, ChevronRight, FastForward, Lock, Plus, RotateCcw, Target, Trash2 } from 'lucide-react-native';
+import {
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Eraser,
+  FastForward,
+  Lock,
+  Plus,
+  RotateCcw,
+  Target,
+  Trash2,
+} from 'lucide-react-native';
 
 import { GoalScreen } from '@/components/goal-screen';
+import { ListImport } from '@/components/list-import';
 import { PREF_ICONS } from '@/components/pref-icons';
 import { Button, Card, Pill, STROKE, T, Toggle } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
@@ -27,15 +39,19 @@ export default function ProfileScreen() {
     goal,
     setScanBusy,
     setOnboarded,
+    resetAll,
   } = useStore();
   const [goalOpen, setGoalOpen] = useState(false);
-  // The floating nav steps aside while the goal screen is up.
+  const [listOpen, setListOpen] = useState(false);
+  const [wipeArmed, setWipeArmed] = useState(false);
+  // The floating nav steps aside while the goal or list screen is up.
+  const overlay = goalOpen || listOpen;
   useEffect(() => {
-    if (goalOpen) {
+    if (overlay) {
       setScanBusy(true);
       return () => setScanBusy(false);
     }
-  }, [goalOpen, setScanBusy]);
+  }, [overlay, setScanBusy]);
 
   function confirmClear() {
     Alert.alert('Clear pantry?', 'This removes every item and its purchase history.', [
@@ -118,6 +134,22 @@ export default function ProfileScreen() {
           </Card>
         </Pressable>
 
+        <T variant="section" style={styles.section}>
+          Lists
+        </T>
+        <Pressable accessibilityRole="button" onPress={() => setListOpen(true)}>
+          <Card style={styles.goalRow}>
+            <View style={styles.goalIcon}>
+              <ClipboardList size={20} strokeWidth={STROKE} color={Colors.onLime} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="label">Paste a grocery list</T>
+              <T variant="small">From Notes, a text, a napkin. I’ll sort it into your next haul.</T>
+            </View>
+            <ChevronRight size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
+          </Card>
+        </Pressable>
+
         <View style={styles.sectionHead}>
           <T variant="label">Connected stores</T>
           <T variant="small">
@@ -188,9 +220,25 @@ export default function ProfileScreen() {
           <T variant="small">Move every date back a week, as if time passed, so the next haul builds itself.</T>
           <Button icon={FastForward} title="Jump Ahead a Week" kind="secondary" onPress={() => timeTravel(7)} />
           <Button icon={RotateCcw} title="Replay Onboarding" kind="ghost" onPress={() => setOnboarded(false)} />
+          <Button
+            icon={Eraser}
+            title={wipeArmed ? 'Tap Again to Wipe Everything' : 'Start Over as New User'}
+            kind="ghost"
+            danger
+            onPress={() => {
+              if (!wipeArmed) {
+                setWipeArmed(true);
+                setTimeout(() => setWipeArmed(false), 4000);
+                return;
+              }
+              setWipeArmed(false);
+              resetAll();
+            }}
+          />
         </Card>
       </ScrollView>
       {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
+      {listOpen && <ListImport onClose={() => setListOpen(false)} />}
     </SafeAreaView>
   );
 }

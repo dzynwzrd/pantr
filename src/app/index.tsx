@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraSweep, type Frame } from "@/components/camera-sweep";
 import { Home } from "@/components/home";
 import { ItemCard, SkeletonCard, isTicket } from "@/components/item-card";
+import { ListImport } from "@/components/list-import";
 import { READING_STAGES, ReadingStatus } from "@/components/reading-status";
 import { SwipeRow } from "@/components/swipe-row";
 import { Button, T } from "@/components/ui";
@@ -43,6 +44,14 @@ export default function ScanScreen() {
   // The floating scan button navigates here with ?action=camera|upload|sample.
   // The param is cleared once handled, so picking the same action again still fires.
   const { action } = useLocalSearchParams<{ action?: string }>();
+  const [listOpen, setListOpen] = useState(false);
+  // The floating nav steps aside while the list screen is up.
+  useEffect(() => {
+    if (listOpen) {
+      setScanBusy(true);
+      return () => setScanBusy(false);
+    }
+  }, [listOpen, setScanBusy]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [photo, setPhoto] = useState<string | null>(null);
   const [store, setStore] = useState<string | null>(null);
@@ -89,6 +98,7 @@ export default function ScanScreen() {
       if (action === "camera") openCamera();
       else if (action === "upload") pick("library");
       else if (action === "sample") trySample();
+      else if (action === "list") setListOpen(true);
       router.setParams({ action: undefined });
     }, 0);
     return () => clearTimeout(run);
@@ -250,12 +260,15 @@ export default function ScanScreen() {
   // ----- Home: pantry status, then the scan buttons -----
   if (phase === "idle" || phase === "error") {
     return (
-      <Home
-        error={phase === "error" ? error : undefined}
-        onUpload={() => pick("library")}
-        onCamera={openCamera}
-        onSample={trySample}
-      />
+      <View style={{ flex: 1 }}>
+        <Home
+          error={phase === "error" ? error : undefined}
+          onUpload={() => pick("library")}
+          onCamera={openCamera}
+          onSample={trySample}
+        />
+        {listOpen && <ListImport onClose={() => setListOpen(false)} />}
+      </View>
     );
   }
 

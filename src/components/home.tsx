@@ -185,8 +185,9 @@ function Noticed({ now }: { now: Date }) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -20 }}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+        // Room above and below so the scroller doesn't clip the cards' shadows.
+        style={{ marginHorizontal: -20, marginVertical: -18 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 18, gap: 12 }}>
         {list.map((i, n) => (
           <View key={i.id} style={[styles.notice, list.length === 1 && { width: 350 }]}>
             <View style={[styles.noticeIcon, n === 0 && { backgroundColor: Colors.lime }]}>

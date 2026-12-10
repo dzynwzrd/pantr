@@ -62,6 +62,10 @@ type Store = State & {
   setNotify: (notify: NotifyPrefs) => void;
   setSources: (sources: { email: boolean; reminders: boolean }) => void;
   setOnboarded: (done: boolean) => void;
+  /** Put items on the next haul: ones already in the pantry by id, new ones by name. */
+  addToHaul: (ids: string[], fresh: { name: string; category: Category; quantity: string }[]) => void;
+  /** Demo: wipe everything, as a brand-new install. */
+  resetAll: () => void;
   /** Send the haul to a store: remembers it and logs the saving. */
   sendHaul: (haul: SentHaul) => void;
   /** Demo data: seed past savings once, if there are none yet. */
@@ -171,6 +175,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setNotify: (notify) => setState((s) => ({ ...s, notify })),
       setSources: (sources) => setState((s) => ({ ...s, sources })),
       setOnboarded: (onboarded) => setState((s) => ({ ...s, onboarded })),
+      addToHaul: (ids, fresh) =>
+        setState((s) => {
+          const pantry = s.pantry.map((p) => (ids.includes(p.id) ? { ...p, haul: 'added' as const } : p));
+          for (const f of fresh) {
+            const i = pantry.findIndex((p) => norm(p.name) === norm(f.name));
+            if (i >= 0) pantry[i] = { ...pantry[i], haul: 'added' };
+            else
+              pantry.push({
+                id: newId(),
+                name: f.name,
+                quantity: f.quantity,
+                category: f.category,
+                purchases: [],
+                aiRestockDays: f.category === 'perishable' ? 7 : f.category === 'pantry' ? 21 : 30,
+                store: null,
+                haul: 'added',
+              });
+          }
+          return { ...s, pantry };
+        }),
+      resetAll: () => setState({ pantry: [], preferences: [] }),
       sendHaul: (haul) =>
         setState((s) => ({
           ...s,
