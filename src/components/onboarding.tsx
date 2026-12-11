@@ -162,7 +162,7 @@ export function Onboarding() {
               onPress={() => setStores((v) => !v)}
               extra={
                 <View style={{ flexDirection: 'row', gap: 6, paddingTop: 6 }}>
-                  {(['kroger', 'walmart', 'instacart'] as const).map((id) => (
+                  {(['kroger', 'walmart', 'walgreens', 'instacart'] as const).map((id) => (
                     <StoreLogo key={id} r={retailer(id)} size={22} />
                   ))}
                 </View>

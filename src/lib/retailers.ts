@@ -8,10 +8,13 @@
  *   cart over OAuth. No checkout endpoint, so checkout stays in Kroger's app.
  * - Walmart: no public cart API. It needs a retail partnership; in the demo it's
  *   mocked so the flow can be shown end to end.
+ * - Walgreens (and Duane Reade): public Add to Cart API. We add products and get back
+ *   a transfer URL that drops the shopper into checkout on walgreens.com. Launched in
+ *   beta in 2017, so confirm a key can still be issued before relying on it.
  *
  * Every connection is mocked in this build. Nothing leaves the phone.
  */
-export type RetailerId = 'instacart' | 'kroger' | 'walmart';
+export type RetailerId = 'instacart' | 'kroger' | 'walmart' | 'walgreens';
 
 export type Retailer = {
   id: RetailerId;
@@ -51,6 +54,14 @@ export const RETAILERS: Retailer[] = [
     send: 'Send to Walmart Cart',
     cartUrl: 'https://www.walmart.com/cart',
   },
+  {
+    id: 'walgreens',
+    name: 'Walgreens',
+    mono: 'WG',
+    blurb: 'Also Duane Reade.',
+    send: 'Send to Walgreens Cart',
+    cartUrl: 'https://www.walgreens.com',
+  },
 ];
 
 export const retailer = (id: RetailerId) => RETAILERS.find((r) => r.id === id)!;
@@ -73,5 +84,6 @@ export function retailerFor(store: string): Retailer {
   const s = store.toLowerCase();
   if (KROGER_BANNERS.some((b) => s.includes(b))) return retailer('kroger');
   if (s.includes('walmart')) return retailer('walmart');
+  if (s.includes('walgreens') || s.includes('duane reade')) return retailer('walgreens');
   return retailer('instacart');
 }

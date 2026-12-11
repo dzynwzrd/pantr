@@ -10,6 +10,7 @@ export const RETAILER_LOGOS: Partial<Record<RetailerId, ImageSourcePropType>> = 
   instacart: require('../../assets/retailers/instacart.png'),
   kroger: require('../../assets/retailers/kroger.png'),
   walmart: require('../../assets/retailers/walmart.png'),
+  walgreens: require('../../assets/retailers/walgreens.png'),
 };
 
 /** Logos that are already a full app-icon square fill the tile edge to edge. */
