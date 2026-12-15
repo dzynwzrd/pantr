@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   ClipboardList,
+  Plane,
   Eraser,
   FastForward,
   Lock,
@@ -15,12 +16,14 @@ import {
   Trash2,
 } from 'lucide-react-native';
 
+import { AutopilotScreen } from '@/components/autopilot';
 import { GoalScreen } from '@/components/goal-screen';
 import { ListImport } from '@/components/list-import';
 import { PREF_ICONS } from '@/components/pref-icons';
 import { Button, Card, Pill, STROKE, T, Toggle } from '@/components/ui';
 import { Colors, Fonts, Shadow } from '@/constants/theme';
 import { LOGO_FILLS_TILE, RETAILER_LOGOS } from '@/lib/retailer-logos';
+import { DAYS } from '@/lib/autopilot';
 import { money, monthSpend } from '@/lib/haul';
 import { RETAILERS } from '@/lib/retailers';
 import { PREFERENCE_OPTIONS, useStore } from '@/lib/store';
@@ -37,15 +40,17 @@ export default function ProfileScreen() {
     toggleConnected,
     timeTravel,
     goal,
+    autopilot,
     setScanBusy,
     setOnboarded,
     resetAll,
   } = useStore();
   const [goalOpen, setGoalOpen] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [wipeArmed, setWipeArmed] = useState(false);
   // The floating nav steps aside while the goal or list screen is up.
-  const overlay = goalOpen || listOpen;
+  const overlay = goalOpen || listOpen || autoOpen;
   useEffect(() => {
     if (overlay) {
       setScanBusy(true);
@@ -128,6 +133,28 @@ export default function ProfileScreen() {
                 {goal.kind === 'budget'
                   ? `${money(monthSpend(pantry))} spent so far this month`
                   : 'Tracked on Home with every saving I find'}
+              </T>
+            </View>
+            <ChevronRight size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
+          </Card>
+        </Pressable>
+
+        <T variant="section" style={styles.section}>
+          Autopilot
+        </T>
+        <Pressable accessibilityRole="button" onPress={() => setAutoOpen(true)}>
+          <Card style={styles.goalRow}>
+            <View style={styles.goalIcon}>
+              <Plane size={20} strokeWidth={STROKE} color={Colors.onLime} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="label">
+                {autopilot.on ? `On · ${DAYS[autopilot.day]}s at 9am` : 'Let me send your haul for you'}
+              </T>
+              <T variant="small">
+                {autopilot.on
+                  ? `Up to ${money(autopilot.cap)} a haul. I ask before anything more.`
+                  : 'Off. Pick a day and a cap, and I’ll restock on my own.'}
               </T>
             </View>
             <ChevronRight size={20} strokeWidth={STROKE} color={Colors.inkMuted} />
@@ -238,6 +265,7 @@ export default function ProfileScreen() {
         </Card>
       </ScrollView>
       {goalOpen && <GoalScreen onClose={() => setGoalOpen(false)} />}
+      {autoOpen && <AutopilotScreen onClose={() => setAutoOpen(false)} />}
       {listOpen && <ListImport onClose={() => setListOpen(false)} />}
     </SafeAreaView>
   );

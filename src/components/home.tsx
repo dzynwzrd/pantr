@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import {
   Check,
   Image as ImageIcon,
   Link2,
+  Plane,
   RefreshCw,
   Send,
   Sparkles,
@@ -22,6 +24,7 @@ import { SentSheet, type SentInfo } from '@/components/sent-sheet';
 import { StoreLogo } from '@/components/store-logo';
 import { Button, Card, STROKE, T, type IconType } from '@/components/ui';
 import { Caps, Colors, Fonts, Shadow, ShadowCta } from '@/constants/theme';
+import { autoStatus, whenLabel, type AutoStatus } from '@/lib/autopilot';
 import { budgetStatus, buildHaul, insights, money, monthSavings, monthSpend, type Haul } from '@/lib/haul';
 import { predict, type Prediction } from '@/lib/predict';
 import { retailer } from '@/lib/retailers';
@@ -63,21 +66,44 @@ function HaulHero({
   onSend,
   onConnect,
   onReview,
+  auto,
+  onSkip,
 }: {
   haul: Haul;
   connected: boolean;
   onSend: () => void;
   onConnect: () => void;
   onReview: () => void;
+  /** Autopilot's view of this haul, when it's on. */
+  auto?: { status: AutoStatus; when?: string; cap: number };
+  onSkip: () => void;
 }) {
   const r = haul.retailer;
   const n = haul.rows.length;
+  const status = auto?.status ?? 'off';
+  const scheduled = status === 'scheduled' && !!auto?.when;
+  const note =
+    status === 'scheduled'
+      ? auto?.when
+        ? `I’ll send it to ${r.name} ${auto.when}. Nothing for you to do.`
+        : null
+      : status === 'overCap'
+        ? `This one’s ${money(haul.total)}, over your ${money(auto!.cap)} cap, so I’m waiting for your OK.`
+        : status === 'needsStore'
+          ? `Connect ${r.name} and I’ll take it from here.`
+          : null;
   return (
     <View style={styles.hero}>
       <View style={styles.heroHead}>
         <View style={styles.eyebrowRow}>
           <View style={styles.limeDot} />
-          <T style={styles.eyebrow}>Next haul · ready</T>
+          <T style={styles.eyebrow}>
+            {status === 'off'
+              ? 'Next haul · ready'
+              : status === 'scheduled'
+                ? 'Autopilot · on'
+                : 'Autopilot · needs you'}
+          </T>
         </View>
         <T style={styles.heroMeta}>Built by Pantr</T>
       </View>
@@ -99,6 +125,12 @@ function HaulHero({
         </View>
         {haul.savings > 0 && <T style={styles.saves}>Saves {money(haul.savings)}</T>}
       </View>
+      {note && (
+        <View style={styles.autoNote}>
+          <Plane size={18} strokeWidth={STROKE} color={Colors.lime} />
+          <T style={styles.autoNoteText}>{note}</T>
+        </View>
+      )}
       <View style={{ gap: 4 }}>
         <Pressable
           accessibilityRole="button"
@@ -109,13 +141,25 @@ function HaulHero({
           ) : (
             <Link2 size={20} strokeWidth={STROKE} color={Colors.ink} />
           )}
-          <T style={styles.heroBtnText}>{connected ? r.send : `Connect ${r.name}`}</T>
+          <T style={styles.heroBtnText}>{!connected ? `Connect ${r.name}` : scheduled ? 'Send Now' : r.send}</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={onReview} style={styles.heroGhost}>
-          <T style={styles.heroGhostText}>
-            Review the {n} {n === 1 ? 'Item' : 'Items'}
-          </T>
-        </Pressable>
+        {scheduled ? (
+          <View style={styles.ghostRow}>
+            <Pressable accessibilityRole="button" onPress={onSkip} style={[styles.heroGhost, { flex: 1 }]}>
+              <T style={styles.heroGhostText}>Skip This Week</T>
+            </Pressable>
+            <View style={styles.ghostDivider} />
+            <Pressable accessibilityRole="button" onPress={onReview} style={[styles.heroGhost, { flex: 1 }]}>
+              <T style={styles.heroGhostText}>Review Items</T>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={onReview} style={styles.heroGhost}>
+            <T style={styles.heroGhostText}>
+              Review the {n} {n === 1 ? 'Item' : 'Items'}
+            </T>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -283,7 +327,19 @@ export function Home({
   onCamera: () => void;
   onSample: () => void;
 }) {
-  const { pantry, name, connected, sentHaul, toggleConnected, sendHaul, setScanBusy } = useStore();
+  const {
+    pantry,
+    name,
+    connected,
+    sentHaul,
+    toggleConnected,
+    sendHaul,
+    setScanBusy,
+    autopilot,
+    autoPlan,
+    setAutoPlan,
+    autoNote,
+  } = useStore();
   const [sent, setSent] = useState<SentInfo | null>(null);
   const [savingsOpen, setSavingsOpen] = useState(false);
   const [origin, setOrigin] = useState<Rect | null>(null);
@@ -353,6 +409,13 @@ export function Home({
   }
 
   const pending = sentHaul && retailer(sentHaul.retailer);
+  // The last send was Autopilot's own: say so in Pantr's voice.
+  const autoSent = !!(pending && autoNote && autoNote.at === sentHaul.at);
+  const status = autoStatus(autopilot, haul, connected);
+  const auto =
+    status === 'off'
+      ? undefined
+      : { status, cap: autopilot.cap, when: autoPlan ? whenLabel(new Date(autoPlan.at), now) : undefined };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -397,26 +460,39 @@ export function Home({
                 onSend={send}
                 onConnect={() => toggleConnected(haul.retailer.id)}
                 onReview={() => router.navigate('/cart')}
+                auto={auto}
+                onSkip={() =>
+                  autoPlan && setAutoPlan({ at: new Date(new Date(autoPlan.at).getTime() + 7 * DAY).toISOString() })
+                }
               />
             ) : (
               <StockedHero rows={predicted} now={now} />
             )}
 
             {pending && (
-              <Card style={styles.pending}>
-                <View style={styles.pendingTick}>
-                  <Check size={20} strokeWidth={2} color={Colors.successInk} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T variant="label">
-                    {sentHaul.ids.length} {sentHaul.ids.length === 1 ? 'item' : 'items'} in your {pending.name}{' '}
-                    {pending.id === 'instacart' ? 'list' : 'cart'}
-                  </T>
-                  <T variant="small">
-                    Check out in the {pending.name} app. You saved {money(sentHaul.savings)}.
-                  </T>
-                </View>
-              </Card>
+              <Animated.View key={sentHaul.at} entering={autoSent ? FadeInDown.duration(360) : undefined}>
+                <Card style={styles.pending}>
+                  <View style={[styles.pendingTick, autoSent && styles.pendingAuto]}>
+                    {autoSent ? (
+                      <Plane size={20} strokeWidth={STROKE} color={Colors.onLime} />
+                    ) : (
+                      <Check size={20} strokeWidth={2} color={Colors.successInk} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T variant="label">
+                      {autoSent ? 'I sent ' : ''}
+                      {sentHaul.ids.length} {sentHaul.ids.length === 1 ? 'item' : 'items'} {autoSent ? 'to' : 'in'} your{' '}
+                      {pending.name} {pending.id === 'instacart' ? 'list' : 'cart'}
+                    </T>
+                    <T variant="small">
+                      {autoSent
+                        ? `On Autopilot, ${new Date(sentHaul.at).toLocaleDateString('en-US', { weekday: 'long' })}. Check out whenever you’re ready.`
+                        : `Check out in the ${pending.name} app. You saved ${money(sentHaul.savings)}.`}
+                    </T>
+                  </View>
+                </Card>
+              </Animated.View>
             )}
 
             <Noticed now={now} />
@@ -518,6 +594,17 @@ const styles = StyleSheet.create({
   },
   heroBtnText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.ink },
   heroGhost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  ghostRow: { flexDirection: 'row', alignItems: 'center' },
+  ghostDivider: { width: 1, height: 18, backgroundColor: 'rgba(242,242,240,0.2)' },
+  autoNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: 'rgba(228,255,107,0.1)',
+  },
+  autoNoteText: { flex: 1, fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 20, color: Colors.onHero },
   heroGhostText: { fontFamily: Fonts.bold, fontSize: 15, color: Colors.onHero },
   stockedTitle: { fontFamily: Fonts.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: Colors.onHero },
   week: { flexDirection: 'row' },
@@ -526,6 +613,7 @@ const styles = StyleSheet.create({
   weekDot: { width: 8, height: 8, borderRadius: 4, marginVertical: 4, backgroundColor: 'rgba(242,242,240,0.18)' },
   weekCount: { fontFamily: Fonts.extrabold, fontSize: 13, lineHeight: 16, color: Colors.onHero },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  pendingAuto: { backgroundColor: Colors.lime },
   pendingTick: {
     width: 44,
     height: 44,

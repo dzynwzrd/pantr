@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { DEFAULT_AUTOPILOT, type AutoNote, type AutoPlan, type Autopilot } from './autopilot';
 import type { SavingsEntry, SentHaul } from './haul';
-import type { RetailerId } from './retailers';
+import { retailer, type RetailerId } from './retailers';
 import type { Category, PantryItem, ParsedItem } from './types';
 
 export const PREFERENCE_OPTIONS = ['Nut allergy', 'Gluten-free', 'Dairy-free', 'Vegetarian', 'Low sodium'] as const;
@@ -26,6 +27,12 @@ type State = {
   notify?: NotifyPrefs;
   /** Receipt sources picked in onboarding (mocked in this build). */
   sources?: { email: boolean; reminders: boolean };
+  /** Level 3 mode: Pantr sends the haul on its own, inside these rules. */
+  autopilot?: Autopilot;
+  /** When the current haul goes out on Autopilot. */
+  autoPlan?: AutoPlan;
+  /** The last haul Autopilot sent by itself. */
+  autoNote?: AutoNote;
 };
 
 export type NotifyPrefs = { haul: boolean; checkout: boolean; runout: boolean; receipts: boolean; savings: boolean };
@@ -62,6 +69,14 @@ type Store = State & {
   setNotify: (notify: NotifyPrefs) => void;
   setSources: (sources: { email: boolean; reminders: boolean }) => void;
   setOnboarded: (done: boolean) => void;
+  autopilot: Autopilot;
+  autoPlan?: AutoPlan;
+  autoNote?: AutoNote;
+  /** Changing the rules reschedules from scratch. */
+  setAutopilot: (autopilot: Autopilot) => void;
+  setAutoPlan: (plan: AutoPlan | undefined) => void;
+  /** Autopilot's own send: same as sendHaul, plus the "I sent it" note. */
+  autoSend: (haul: SentHaul) => void;
   /** Put items on the next haul: ones already in the pantry by id, new ones by name. */
   addToHaul: (ids: string[], fresh: { name: string; category: Category; quantity: string }[]) => void;
   /** Demo: wipe everything, as a brand-new install. */
@@ -86,6 +101,31 @@ const Ctx = createContext<Store | null>(null);
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Add a haul to what's already sent and log what it saved. */
+function send(s: State, haul: SentHaul): State {
+  return {
+    ...s,
+    sentHaul: s.sentHaul
+      ? {
+          ...haul,
+          ids: [...new Set([...s.sentHaul.ids, ...haul.ids])],
+          total: Math.round((s.sentHaul.total + haul.total) * 100) / 100,
+          savings: Math.round((s.sentHaul.savings + haul.savings) * 100) / 100,
+        }
+      : haul,
+    savings: [
+      ...(s.savings ?? []),
+      {
+        at: haul.at,
+        kind: 'store',
+        amount: haul.savings,
+        label: `Haul sent to ${retailer(haul.retailer).name}`,
+        detail: `${haul.ids.length} items, cheapest store for the list`,
+      },
+    ],
+  };
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ pantry: [], preferences: [] });
@@ -114,6 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onboarded: state.onboarded ?? state.pantry.length > 0,
       notify: state.notify ?? DEFAULT_NOTIFY,
       sources: state.sources ?? { email: false, reminders: false },
+      autopilot: state.autopilot ?? DEFAULT_AUTOPILOT,
       ready,
       scanBusy,
       setScanBusy,
@@ -177,6 +218,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setNotify: (notify) => setState((s) => ({ ...s, notify })),
       setSources: (sources) => setState((s) => ({ ...s, sources })),
       setOnboarded: (onboarded) => setState((s) => ({ ...s, onboarded })),
+      setAutopilot: (autopilot) => setState((s) => ({ ...s, autopilot, autoPlan: undefined })),
+      setAutoPlan: (autoPlan) => setState((s) => ({ ...s, autoPlan })),
+      autoSend: (haul) => setState((s) => ({ ...send(s, haul), autoPlan: undefined, autoNote: { at: haul.at } })),
       addToHaul: (ids, fresh) =>
         setState((s) => {
           const pantry = s.pantry.map((p) => (ids.includes(p.id) ? { ...p, haul: 'added' as const } : p));
@@ -198,28 +242,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ...s, pantry };
         }),
       resetAll: () => setState({ pantry: [], preferences: [] }),
-      sendHaul: (haul) =>
-        setState((s) => ({
-          ...s,
-          sentHaul: s.sentHaul
-            ? {
-                ...haul,
-                ids: [...new Set([...s.sentHaul.ids, ...haul.ids])],
-                total: Math.round((s.sentHaul.total + haul.total) * 100) / 100,
-                savings: Math.round((s.sentHaul.savings + haul.savings) * 100) / 100,
-              }
-            : haul,
-          savings: [
-            ...(s.savings ?? []),
-            {
-              at: haul.at,
-              kind: 'store',
-              amount: haul.savings,
-              label: `Haul sent to ${haul.retailer === 'instacart' ? 'Instacart' : haul.retailer === 'kroger' ? 'Kroger' : 'Walmart'}`,
-              detail: `${haul.ids.length} items, cheapest store for the list`,
-            },
-          ],
-        })),
+      // Sending by hand settles this haul, so any Autopilot plan for it is done too.
+      sendHaul: (haul) => setState((s) => ({ ...send(s, haul), autoPlan: undefined })),
       unsend: (ids) =>
         setState((s) => {
           if (!s.sentHaul) return s;
@@ -234,6 +258,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...s,
             pantry: s.pantry.map((p) => ({ ...p, purchases: p.purchases.map(back) })),
             sentHaul: s.sentHaul && { ...s.sentHaul, at: back(s.sentHaul.at) },
+            autoPlan: s.autoPlan && { at: back(s.autoPlan.at) },
+            autoNote: s.autoNote && { at: back(s.autoNote.at) },
           };
         }),
       toggleConnected: (id) =>
@@ -251,7 +277,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ? s.preferences.filter((p) => p !== pref)
             : [...s.preferences, pref],
         })),
-      clearPantry: () => setState((s) => ({ ...s, pantry: [], sentHaul: undefined, savings: [] })),
+      clearPantry: () =>
+        setState((s) => ({
+          ...s,
+          pantry: [],
+          sentHaul: undefined,
+          savings: [],
+          autoPlan: undefined,
+          autoNote: undefined,
+        })),
     }),
     [state, ready, scanBusy],
   );

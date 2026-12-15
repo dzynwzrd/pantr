@@ -21,6 +21,7 @@ import {
   useFloatingNavStyle,
   useTabIndex,
 } from '@/components/floating-nav';
+import { AutopilotRunner } from '@/components/autopilot';
 import { Onboarding } from '@/components/onboarding';
 import { Colors } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -71,6 +72,7 @@ function AppTabs() {
       </TabList>
       <ScanFab />
       {/* First run: drawn over everything until it's done or skipped. */}
+      <AutopilotRunner />
       {ready && !onboarded && <Onboarding />}
     </Tabs>
   );
