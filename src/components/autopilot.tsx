@@ -104,7 +104,9 @@ export function AutopilotScreen({ onClose }: { onClose: () => void }) {
             <Toggle value={draft.on} onValueChange={(on) => set({ on })} accessibilityLabel="Autopilot" />
           </Card>
 
-          <View style={[{ gap: 24 }, !draft.on && { opacity: 0.4 }]} pointerEvents={draft.on ? 'auto' : 'none'}>
+          <Animated.View
+            style={{ gap: 24, opacity: draft.on ? 1 : 0.4, transitionProperty: 'opacity', transitionDuration: 260 }}
+            pointerEvents={draft.on ? 'auto' : 'none'}>
             <Card style={{ padding: 20, gap: 14 }}>
               <T variant="section">Send day</T>
               <View style={styles.days} accessibilityRole="radiogroup">
@@ -161,7 +163,7 @@ export function AutopilotScreen({ onClose }: { onClose: () => void }) {
                 <T variant="small">No stores connected yet. Connect one below in Account and I can start.</T>
               )}
             </Card>
-          </View>
+          </Animated.View>
 
           <View style={styles.rules}>
             {RULES.map(({ icon: Icon, text }) => (

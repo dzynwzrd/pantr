@@ -2,7 +2,6 @@ import type { ComponentType, ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  Switch,
   StyleSheet,
   Text,
   View,
@@ -10,6 +9,7 @@ import {
   type TextProps,
   type ViewStyle,
 } from "react-native";
+import Animated from "react-native-reanimated";
 
 import {
   Caps,
@@ -238,6 +238,13 @@ export function Card({
 }
 
 const styles = StyleSheet.create({
+  toggleTrack: { width: 46, height: 28, borderRadius: 14, padding: 3, justifyContent: "center" },
+  toggleKnob: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    boxShadow: "0 1px 3px rgba(13,13,13,0.25)",
+  },
   btn: {
     borderRadius: Radius.pill,
     paddingVertical: 15,
@@ -294,7 +301,7 @@ const styles = StyleSheet.create({
   },
 });
 
-/** On/off switch: black track with a lime knob when on, white knob when off. */
+/** On/off switch: black track with a lime knob when on, white knob when off. The knob slides and the colors blend. */
 export function Toggle({
   value,
   onValueChange,
@@ -305,17 +312,36 @@ export function Toggle({
   accessibilityLabel: string;
 }) {
   return (
-    <Switch
-      value={value}
-      onValueChange={onValueChange}
-      trackColor={{ true: Colors.primary, false: "rgba(13,13,13,0.15)" }}
-      thumbColor={value ? Colors.lime : "#FFFFFF"}
-      // react-native-web reads these instead of thumbColor/trackColor.
-      {...({
-        activeThumbColor: Colors.lime,
-        activeTrackColor: Colors.primary,
-      } as object)}
+    <Pressable
+      onPress={() => onValueChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
       accessibilityLabel={accessibilityLabel}
-    />
+      hitSlop={8}
+    >
+      <Animated.View
+        style={[
+          styles.toggleTrack,
+          {
+            backgroundColor: value ? Colors.primary : "rgba(13,13,13,0.15)",
+            transitionProperty: "backgroundColor",
+            transitionDuration: 240,
+          },
+        ]}
+      >
+        <Animated.View
+          style={[
+            styles.toggleKnob,
+            {
+              backgroundColor: value ? Colors.lime : "#FFFFFF",
+              transform: [{ translateX: value ? 18 : 0 }],
+              transitionProperty: ["backgroundColor", "transform"],
+              transitionDuration: 240,
+              transitionTimingFunction: "ease-out",
+            },
+          ]}
+        />
+      </Animated.View>
+    </Pressable>
   );
 }
