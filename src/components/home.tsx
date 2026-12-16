@@ -18,6 +18,7 @@ import {
   TrendingUp,
 } from 'lucide-react-native';
 
+import { PantrLogo } from '@/components/brand-logo';
 import { GoalScreen } from '@/components/goal-screen';
 import { Legend, OLIVE, SavingsBar, SavingsScreen, type Rect } from '@/components/savings';
 import { SentSheet, type SentInfo } from '@/components/sent-sheet';
@@ -105,7 +106,10 @@ function HaulHero({
                 : 'Autopilot · needs you'}
           </T>
         </View>
-        <T style={styles.heroMeta}>Built by Pantr</T>
+        <View style={styles.byPantr}>
+          <PantrLogo size={18} tile={false} />
+          <T style={styles.heroMeta}>Built by Pantr</T>
+        </View>
       </View>
       <View style={styles.bigRow}>
         <T style={styles.bigNum}>{n}</T>
@@ -225,7 +229,10 @@ function Noticed({ now }: { now: Date }) {
   if (list.length === 0) return null;
   return (
     <View style={{ gap: 12 }}>
-      <T variant="section">Pantr noticed</T>
+      <View style={styles.byPantr}>
+        <PantrLogo size={22} tile={false} />
+        <T variant="section">Pantr noticed</T>
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -547,6 +554,7 @@ export function Home({
 }
 
 const styles = StyleSheet.create({
+  byPantr: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   screen: { flex: 1, backgroundColor: Colors.bg },
   host: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   list: { padding: 20, paddingBottom: 140, gap: 28 },

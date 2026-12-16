@@ -29,6 +29,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PanTreeLogo } from '@/components/brand-logo';
 import { PREF_ICONS } from '@/components/pref-icons';
 import { StoreLogo } from '@/components/store-logo';
 import { Button, STROKE, T, Toggle, type IconType } from '@/components/ui';
@@ -333,7 +334,7 @@ export function Onboarding() {
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.welcome}>
           <View style={styles.mark}>
-            <T style={styles.markText}>P</T>
+            <PanTreeLogo size={64} />
           </View>
           <T style={styles.hello}>
             Hi, I’m <T style={[styles.hello, { color: Colors.lime }]}>Pantr.</T>
@@ -496,15 +497,7 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100, backgroundColor: Colors.bg },
   curtain: { backgroundColor: Colors.hero, zIndex: 2 },
   welcome: { flex: 1, paddingHorizontal: 28, paddingTop: 72, gap: 28 },
-  mark: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: Colors.lime,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markText: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 36, color: Colors.onLime },
+  mark: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden' },
   hello: { fontFamily: Fonts.display, fontSize: 52, lineHeight: 54, letterSpacing: -1.5, color: Colors.onHero },
   welcomeSub: { fontFamily: Fonts.medium, fontSize: 18, lineHeight: 26, color: 'rgba(242,242,240,0.82)' },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 14 },
