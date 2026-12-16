@@ -29,7 +29,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PanTreeLogo } from '@/components/brand-logo';
+import { PantrLogo } from '@/components/brand-logo';
 import { PREF_ICONS } from '@/components/pref-icons';
 import { StoreLogo } from '@/components/store-logo';
 import { Button, STROKE, T, Toggle, type IconType } from '@/components/ui';
@@ -334,7 +334,7 @@ export function Onboarding() {
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.welcome}>
           <View style={styles.mark}>
-            <PanTreeLogo size={64} />
+            <PantrLogo size={64} />
           </View>
           <T style={styles.hello}>
             Hi, I’m <T style={[styles.hello, { color: Colors.lime }]}>Pantr.</T>
